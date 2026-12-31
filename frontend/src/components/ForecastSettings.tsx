@@ -13,8 +13,8 @@ export function ForecastProvider({ children }: { children: ReactNode }) {
   const [model, setModel] = useState<ForecastModel>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
-      return choices.find((key) => key === saved) ?? 'legacy';
-    } catch { return 'legacy'; }
+      return choices.find((key) => key === saved) ?? 'adaptive';
+    } catch { return 'adaptive'; }
   });
   function select(next: ForecastModel) {
     if (!choices.includes(next)) return;
@@ -30,7 +30,7 @@ export function useForecast() {
   if (!state) throw new Error('Missing ForecastProvider');
   const labels = {
     legacy: t('Legacy Hybrid', '经典混合模型'),
-    adaptive: t('Adaptive Ensemble', '自适应集成'),
+    adaptive: t('Combined · Adaptive Ensemble', '综合 · 自适应集成'),
     tiered: t('Adaptive · tier-adjusted', '自适应 · 分级调整'),
     omnicourt: t('HoopAtlas Omni', 'HoopAtlas Omni 全场模型'),
     boosting: t('Gradient boosting', '梯度提升'),
@@ -46,16 +46,22 @@ export function ModelPicker() {
   const { t } = useLang();
   const { model, select, labels } = useForecast();
   return (
-    <label className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-300">
-      {t('Forecast model', '预测模型')}
-      <select className="model-select min-w-0 flex-auto" value={model}
-        onChange={(event) => select(event.target.value as ForecastModel)}>
-        <option value="legacy">{labels.legacy}</option>
-        <optgroup label={t('Experimental', '实验模型')}>
-          {choices.slice(1).map((key) => <option key={key} value={key}>{labels[key]}</option>)}
-        </optgroup>
-      </select>
-    </label>
+    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-300">
+      <label className="flex flex-wrap items-center gap-2 min-w-0">
+        {t('Forecast model', '预测模型')}
+        <select className="model-select min-w-0 flex-auto" value={model}
+          onChange={(event) => select(event.target.value as ForecastModel)}>
+          <option value="adaptive">{labels.adaptive}</option>
+          <option value="legacy">{labels.legacy}</option>
+          {choices.length > 2 && <optgroup label={t('Individual models', '独立模型')}>
+            {components.map((key) => <option key={key} value={key}>{labels[key]}</option>)}
+          </optgroup>}
+        </select>
+      </label>
+      <Explanation label={t('Combined forecast', '综合预测')}>
+        {t('The combined model blends HoopAtlas Omni, base-stat gradient boosting, Ridge, historical peers and age curves. Weights vary by statistic, forecast year and data coverage; unsupported components can receive zero weight. Legacy Hybrid remains available as a separate baseline.', '综合模型融合 HoopAtlas Omni 全场模型、基础数据梯度提升、岭回归、历史相似球员及年龄曲线。权重随统计指标、预测年份和数据覆盖变化；缺乏有效数据的模型可获得零权重。经典混合模型可作为独立基准。')}
+      </Explanation>
+    </div>
   );
 }
 
@@ -107,7 +113,9 @@ export function ModelMix({ projection, metric }: { projection: ProjectionRespons
   return (
     <details className="rounded-xl bg-slate-950/35 border border-slate-700/60 px-3 py-2.5 text-xs">
       <summary className="cursor-pointer font-semibold text-slate-200">{t('Model weights & calibration', '模型权重与校准')}
-        <span className="ml-2 font-normal text-slate-400">{t('Experimental · trained through 2025–26', '实验模型 · 训练截至 2025–26 赛季')}</span>
+        <span className="ml-2 font-normal text-slate-400">{projection.forecast_model === 'adaptive'
+          ? t('Combined · 5 components', '综合 · 5 个子模型')
+          : t('Experimental · trained through 2025–26', '实验模型 · 训练截至 2025–26 赛季')}</span>
       </summary>
       <div className="flex flex-wrap items-center gap-3 my-3">
         <select className="model-select" value={offset} onChange={(event) => setOffset(Number(event.target.value))}

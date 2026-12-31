@@ -239,6 +239,9 @@ def test_mode_isolation_and_player_profile():
         for record in mix.values():
             assert min(record["weights"].values()) >= 0
             assert np.isclose(sum(record["weights"].values()), 1)
+            assert set(record["weights"]) == set(COMPONENTS)
+    assert any(sum(weight > 1e-6 for weight in record["weights"].values()) > 1
+               for year in forecast["contributions"] for record in year.values())
     assert client.get(path).json()["forecast_model"] == "legacy"
     assert client.get(path + "?model=omnicourt").json()["forecast_model"] == "omnicourt"
     comparison = client.post("/api/compare?model=adaptive", json={"player_ids": ["5142718", "1035"]}).json()

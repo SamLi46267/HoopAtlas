@@ -42,7 +42,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 | **Projection** | Generate ten-year floor, median and ceiling estimates; overlay historical career comps; inspect an individual player's 10D Playstyle DNA radar; experiment with seven What-If Lab skill sliders, including blocks independently of steals. |
 | **Compare Arena** | Compare up to three players with side-by-side statistical profiles, projected trajectories, Playstyle DNA and career-tier odds. |
 | **Custom Prospect** | Enter a high-school, NCAA or international prospect's physical measurements and production; translate the profile into NBA development estimates. |
-| **100-Q Playbook** | Study animated 10-player tactical scenarios, rank decisions, answer scale and choice questions, match your style to NBA players from the 1990s onward and export a 1200 × 675 PNG scouting card. |
+| **100-Q Playbook** | Choose Express (30), Balanced (50) or Full (100) questions; study animated 10-player tactical scenarios, rank decisions, match your Playstyle DNA to NBA players from the 1990s onward and export a 1200 × 675 PNG scouting card. |
 | **Model Lab** | Inspect model weights, out-of-time benchmarks, feature importance and historical career replays; refresh the current-season box-score data. |
 | **AI Agent (local only)** | Review exact forecast snapshots using your own AI agent, customize questions, export the evidence and optionally obtain independent feedback from a local Ollama model. |
 
@@ -51,6 +51,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 - English / 中文 language toggle and comfortable or compact density. **Settings → Theme** switches between Dark War-Room (default), Soft Slate, Courtside Pine, Pacific Blue, After Hours, Red Rock and Daylight (white and gray). The palette is saved in your browser; forecast and comparison colors keep their meanings.
 - Keyboard-friendly quick search (`Ctrl+K` / `Cmd+K`), responsive tables, loading skeletons, and clickable circled question marks that reveal bilingual explanations beside the relevant controls. Settings → Guide also offers inline explanations.
 - Quiz focus mode, optional auto-advance, question navigation, saved answers, playback controls, draggable order rankings, and keyboard shortcuts for choices and navigation.
+- The three Playstyle DNA lengths share the original bilingual question bank and saved answers. Balanced 50 adds 20 questions to Express 30 across tactical reads, scoring habits, defense, playmaking and physicality. Only answers in the selected length are scored; results use that length's denominator.
 
 ## Screenshots
 
@@ -225,9 +226,9 @@ hoopatlas/
 
 ## HoopAtlas Omni research models
 
-The original database, ingestion, questions and projection bundle remain in place. The additional `backend/data/omnicourt.sqlite` archive is joined through read-only views. The research engine has its own `omnicourt-v1.joblib` and benchmark report; the default remains Legacy Hybrid.
+The original database, ingestion, questions and projection bundle remain in place. The additional `backend/data/omnicourt.sqlite` archive is joined through read-only views. The research engine has its own `omnicourt-v1.joblib` and benchmark report. Combined · Adaptive Ensemble is the default for new browser sessions without a saved model preference; Legacy Hybrid remains available and is the fallback when the research artifact is not installed.
 
-Select **Adaptive Ensemble** or **HoopAtlas Omni** from Appearance & comfort or Model Lab. The selection applies to Projection, Compare, What-If and Custom Prospect. Adaptive Ensemble blends HoopAtlas Omni, base-stat gradient boosting, Ridge, historical peers and age curves. It estimates nonnegative weights from earlier validation seasons for each target, forecast horizon and input-coverage level; unavailable peer predictions are reweighted. It does not execute the external proprietary models listed in the research references.
+Select **Combined · Adaptive Ensemble** from Projection, Settings, Compare, Custom Prospect or Model Lab. The selection applies to Projection, Compare, What-If and Custom Prospect. Adaptive Ensemble blends five installed components: HoopAtlas Omni, base-stat gradient boosting, Ridge, historical peers and age curves. It estimates nonnegative weights from earlier validation seasons for each target, forecast horizon and input-coverage level; unavailable or weak components can receive zero weight. Expand **Model weights & calibration** under the projection chart to inspect the actual contributions. Individual models and Legacy Hybrid remain selectable; the combined model does not guarantee the lowest error for every statistic and does not execute the external proprietary models listed in the research references.
 
 ### NBA tiers and rookie ladder
 

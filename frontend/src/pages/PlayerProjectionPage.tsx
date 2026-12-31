@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import type { HistoricalComp, PlayerDetailResponse, ProjectionResponse } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { ProjectionFanChart } from '../components/ProjectionFanChart';
-import { useForecast } from '../components/ForecastSettings';
+import { ModelPicker, useForecast } from '../components/ForecastSettings';
 import { ShotProfile } from '../components/ShotProfile';
 import { WhatIfPanel } from '../components/WhatIfPanel';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -104,6 +104,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{t('Back to Explorer', '返回球员库')}</span>
         </button>
+        <ModelPicker />
         {onReview && <AgentReviewButton onClick={() => onReview({
           source: 'projection', title: p.full_name,
           evidence: {

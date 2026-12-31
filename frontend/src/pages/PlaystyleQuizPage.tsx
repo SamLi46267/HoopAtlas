@@ -34,6 +34,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { Explanation, InfoTip } from '../components/InfoTip';
 import { SeriesTooltip } from '../components/ChartTooltip';
 import { canUseQuizShortcut } from '../components/quizShortcuts';
+import { answersForQuestions, questionsForMode, type QuizMode } from '../api/quizModes';
 
 interface PlaystyleQuizPageProps {
   onSelectPlayer: (playerId: string) => void;
@@ -63,7 +64,7 @@ function isAnswered(question: QuizQuestion, answer: unknown) {
 export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange, active, shortcutsEnabled }: PlaystyleQuizPageProps) {
   const { t } = useLang();
   const [quizData, setQuizData] = useState<QuizDataResponse | null>(null);
-  const [quizMode, setQuizMode] = useState<'full' | 'express'>('full');
+  const [quizMode, setQuizMode] = useState<QuizMode>('full');
   const [currentIdx, setCurrentIdx] = useState(0);
   const [hoverOpt, setHoverOpt] = useState<string | null>(null);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
@@ -93,14 +94,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
     }
   }, [answers]);
 
-  const questions = useMemo(() => {
-    const all = quizData?.questions || [];
-    if (quizMode === 'express' && quizData?.express_ids?.length) {
-      const idSet = new Set(quizData.express_ids);
-      return all.filter((item) => idSet.has(item.id));
-    }
-    return all;
-  }, [quizData, quizMode]);
+  const questions = useMemo(() => questionsForMode(quizData, quizMode), [quizData, quizMode]);
 
   const q = questions[Math.min(currentIdx, Math.max(0, questions.length - 1))];
 
@@ -151,8 +145,8 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
   const evaluate = async (ans = answers, era = eraFilter) => {
     setEvaluating(true);
     try {
-      const res = await api.evaluateQuiz(ans, era);
-      setResult(res);
+      const res = await api.evaluateQuiz(answersForQuestions(questions, ans), era);
+      setResult({ ...res, total_questions: questions.length });
       onFocusModeChange(false);
     } catch (e) {
       console.error(e);
@@ -164,7 +158,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
   const quickDemoFill = (persona: 'pg' | '3d' | 'big') => {
     if (!quizData) return;
     const next: Record<string, any> = {};
-    for (const item of quizData.questions) {
+    for (const item of questions) {
       const id = String(item.id);
       if (item.type === 'playbook_order' || item.type === 'order') {
         const opts = [...(item.options || [])];
@@ -200,7 +194,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
         next[id] = raw > 0.8 ? 5 : raw > 0.1 ? 4 : raw < -0.8 ? 1 : raw < -0.1 ? 2 : 3;
       }
     }
-    setAnswers(next);
+    setAnswers((previous) => ({ ...previous, ...next }));
     evaluate(next, eraFilter);
   };
 
@@ -388,8 +382,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
             </Explanation>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {/* Full 100Q vs Express 30Q toggle */}
-            <div className="flex rounded-lg bg-slate-900 p-0.5 border border-slate-700 text-[11px]">
+            <div role="group" aria-label={t('Question count', '题目数量')} className="flex rounded-lg bg-slate-900 p-0.5 border border-slate-700 text-[11px]">
               <button
                 onClick={() => {
                   setQuizMode('full');
@@ -398,11 +391,27 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
                   setNavigatorOpen(false);
                 }}
                 aria-pressed={quizMode === 'full'}
+                disabled={evaluating}
                 className={`px-2 py-1 rounded cursor-pointer ${
                   quizMode === 'full' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400'
                 }`}
               >
                 {t('Full 100Q', '完整 100 题')}
+              </button>
+              <button
+                onClick={() => {
+                  setQuizMode('balanced');
+                  setCurrentIdx(0);
+                  setHoverOpt(null);
+                  setNavigatorOpen(false);
+                }}
+                aria-pressed={quizMode === 'balanced'}
+                disabled={evaluating}
+                className={`px-2 py-1 rounded cursor-pointer transition-colors ${
+                  quizMode === 'balanced' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {t('Balanced 50Q', '均衡 50 题')}
               </button>
               <button
                 onClick={() => {
@@ -412,6 +421,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
                   setNavigatorOpen(false);
                 }}
                 aria-pressed={quizMode === 'express'}
+                disabled={evaluating}
                 className={`px-2 py-1 rounded cursor-pointer ${
                   quizMode === 'express' ? 'bg-cyan-500 text-slate-950 font-black' : 'text-slate-400'
                 }`}
@@ -535,7 +545,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs">
-              {quizMode === 'express' ? `#${currentIdx + 1}/${totalInMode} (Q${q.id})` : `Q${q.id} / 100`}
+              {quizMode !== 'full' ? `#${currentIdx + 1}/${totalInMode} (Q${q.id})` : `Q${q.id} / 100`}
             </span>
             <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-semibold text-cyan-300">
               {q.type === 'playbook_order'
