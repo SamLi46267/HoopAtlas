@@ -9,7 +9,8 @@
     <a href="#screenshots">Screenshots</a> ·
     <a href="#getting-started">Quickstart</a> ·
     <a href="#hoopatlas-omni-research-models">Models</a> ·
-    <a href="#career-replay">Career Replay</a>
+    <a href="#career-replay">Career Replay</a> ·
+    <a href="#ai-agent-local-edition">AI Agent</a>
   </p>
 </div>
 
@@ -43,6 +44,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 | **Custom Prospect** | Enter a high-school, NCAA or international prospect's physical measurements and production; translate the profile into NBA development estimates. |
 | **100-Q Playbook** | Study animated 10-player tactical scenarios, rank decisions, answer scale and choice questions, match your style to NBA players from the 1990s onward and export a 1200 × 675 PNG scouting card. |
 | **Model Lab** | Inspect model weights, out-of-time benchmarks, feature importance and historical career replays; refresh the current-season box-score data. |
+| **AI Agent (local only)** | Review exact forecast snapshots using your own AI agent, customize questions, export the evidence and optionally obtain independent feedback from a local Ollama model. |
 
 ### Designed for long scouting sessions
 
@@ -171,6 +173,19 @@ npm.cmd run build
 
 The full research test suite requires the optional research data and models described below.
 
+## AI Agent (local edition)
+
+The full local app includes an **AI Agent** tab for independent scouting and forecast review. It is not included in the GitHub Pages edition.
+
+1. Open **Projection**, **Compare**, **Custom Prospect**, or a **Career Replay** in Model Lab. Generate the forecast you want to investigate, including any What-If scenario.
+2. Click **Review with AI**. HoopAtlas captures the displayed result, its model and relevant inputs and evidence. A new capture starts a new review; switching tabs preserves the current review.
+3. Edit the review task. Use **Copy agent brief** or **Download JSON** and give it to Codex, Antigravity, Claude Code, DeepSeek, or another agent of your choice. An agent with access to your local machine can inspect the [local API documentation](http://127.0.0.1:8000/docs) and fetch additional read-only forecast evidence.
+4. Paste its findings into **Agent analysis** and save the review as JSON.
+
+**Optional direct connection:** If you already have [Ollama](https://ollama.com/) running on the same machine, enter the exact tag of an installed local chat model (for example, `deepseek-r1:8b`) and click **Run locally**. The backend sends the task and captured evidence to the fixed loopback endpoint `http://127.0.0.1:11434/api/chat`. No shared API key, automatic model downloads, shell execution, or cloud AI service is built in. Choose a non-cloud model with sufficient context for the snapshot; this feature does not control the privacy settings of external agents or the local model service.
+
+AI feedback is commentary, not a calibrated model prediction. It never changes HoopAtlas model weights, forecasts, or the database. Verify its claims against the underlying statistics and out-of-time benchmarks. Sharing with external agents is opt-in and subject to their own privacy policies.
+
 ## Architecture
 
 ```mermaid
@@ -181,7 +196,7 @@ flowchart LR
     B --> E["FastAPI"]
     D --> E
     E --> F["React + TypeScript"]
-    F --> G["Explorer · Projections · Compare<br/>Prospect · Playbook · Model Lab"]
+    F --> G["Explorer · Projections · Compare<br/>Prospect · Playbook · Model Lab<br/>AI Agent (local only)"]
 ```
 
 | Layer | Implementation |
@@ -196,7 +211,7 @@ flowchart LR
 hoopatlas/
 ├── frontend/
 │   └── src/
-│       ├── pages/        # Six lazy-loaded workspaces
+│       ├── pages/        # Seven lazy-loaded workspaces (six on the web)
 │       ├── components/   # Charts, court, settings, search and cards
 │       ├── i18n/         # English / 中文 translations
 │       └── api/          # Typed API client

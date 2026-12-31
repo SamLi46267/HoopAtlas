@@ -1,9 +1,9 @@
 import { type ReactNode } from 'react';
-import { Activity, Compass, FlaskConical, GitCompare, Globe, LayoutDashboard, Search, UserPlus } from 'lucide-react';
+import { Activity, Bot, Compass, FlaskConical, GitCompare, Globe, LayoutDashboard, Search, UserPlus } from 'lucide-react';
 import { useLang } from '../i18n/LanguageContext';
 import { AppearanceMenu } from './AppearanceMenu';
 
-export type NavTab = 'explorer' | 'projection' | 'compare' | 'prospect' | 'quiz' | 'model';
+export type NavTab = 'explorer' | 'projection' | 'compare' | 'prospect' | 'quiz' | 'model' | 'agent';
 
 interface LayoutProps {
   activeTab: NavTab;
@@ -23,6 +23,7 @@ export function Layout({ activeTab, onTabChange, onOpenSearch, focusMode = false
     { id: 'prospect', en: 'Prospect', zh: '自定义新秀', icon: UserPlus },
     { id: 'quiz', en: '100-Q Playbook', zh: '100题战术板', icon: Compass },
     { id: 'model', en: 'Model Lab', zh: '模型实验室', icon: FlaskConical },
+    ...(import.meta.env.MODE === 'pages' ? [] : [{ id: 'agent' as const, en: 'AI Agent', zh: 'AI 智能体', icon: Bot }]),
   ];
 
   return (
@@ -41,7 +42,7 @@ export function Layout({ activeTab, onTabChange, onOpenSearch, focusMode = false
             </div>
           </button>
 
-          <nav aria-label={t('Main navigation', '主导航')} className="order-3 xl:order-2 w-full xl:w-auto flex items-center gap-1 overflow-x-auto p-1">
+          <nav aria-label={t('Main navigation', '主导航')} className="order-3 xl:order-2 w-full xl:w-auto min-w-0 flex items-center gap-1 overflow-x-auto p-1">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;

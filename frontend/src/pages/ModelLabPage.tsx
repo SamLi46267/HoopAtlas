@@ -19,10 +19,12 @@ import { ChartTooltipCard, SeriesTooltip, TooltipValues } from '../components/Ch
 import { TableScroll } from '../components/TableScroll';
 import { ResearchLab } from '../components/ResearchLab';
 import { CareerReplayPanel } from '../components/CareerReplayPanel';
+import type { ReviewHandler } from '../components/AgentReviewButton';
 
 interface ModelLabPageProps {
   summary: SummaryStats | null;
   onRefreshDone: () => void;
+  onReview?: ReviewHandler;
 }
 
 const LITERATURE_MODELS = [
@@ -64,7 +66,7 @@ const LITERATURE_MODELS = [
   },
 ];
 
-export function ModelLabPage({ summary, onRefreshDone }: ModelLabPageProps) {
+export function ModelLabPage({ summary, onRefreshDone, onReview }: ModelLabPageProps) {
   const { t } = useLang();
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
@@ -131,7 +133,7 @@ export function ModelLabPage({ summary, onRefreshDone }: ModelLabPageProps) {
       )}
 
       <ResearchLab />
-      <CareerReplayPanel />
+      <CareerReplayPanel onReview={onReview} />
       {/* Existing Models Comparison */}
       <div className="rounded-2xl border border-slate-800 bg-[#0c1322] overflow-hidden">
         <div className="px-5 py-3 border-b border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-400">

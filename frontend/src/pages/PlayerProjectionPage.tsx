@@ -14,12 +14,14 @@ import { InfoTip } from '../components/InfoTip';
 import { TableScroll } from '../components/TableScroll';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { SeriesTooltip } from '../components/ChartTooltip';
+import { AgentReviewButton, type ReviewHandler } from '../components/AgentReviewButton';
 
 interface PlayerProjectionPageProps {
   playerId: string | null;
   rookie: boolean;
   onBack: () => void;
   onSelectPlayer: (playerId: string) => void;
+  onReview?: ReviewHandler;
 }
 
 function fmtHeight(inches?: number | null) {
@@ -29,12 +31,13 @@ function fmtHeight(inches?: number | null) {
   return `${ft}'${rem}"`;
 }
 
-export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer }: PlayerProjectionPageProps) {
+export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer, onReview }: PlayerProjectionPageProps) {
   const { t } = useLang();
   const [detail, setDetail] = useState<PlayerDetailResponse | null>(null);
   const [proj, setProj] = useState<ProjectionResponse | null>(null);
   const [metric, setMetric] = useState('impact_score');
   const [whatIfProj, setWhatIfProj] = useState<ProjectionResponse | null>(null);
+  const [whatIfAdjustments, setWhatIfAdjustments] = useState<Record<string, number> | null>(null);
   const [overlayComp, setOverlayComp] = useState<HistoricalComp | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
@@ -48,6 +51,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
     setError('');
     setOverlayComp(null);
     setWhatIfProj(null);
+    setWhatIfAdjustments(null);
     Promise.all([api.getPlayer(targetId), api.getPlayerProjection(targetId, model, rookie)])
       .then(([d, p]) => {
         if (!active) return;
@@ -92,13 +96,25 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
 
   return (
     <div className="space-y-6">
-      <button
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-300 cursor-pointer"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>{t('Back to Explorer', '返回球员库')}</span>
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-300 cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{t('Back to Explorer', '返回球员库')}</span>
+        </button>
+        {onReview && <AgentReviewButton onClick={() => onReview({
+          source: 'projection', title: p.full_name,
+          evidence: {
+            player_id: targetId, requested_model: model, rookie, metric,
+            seasons: detail.seasons.filter((season) => season.season <= proj.current_season),
+            dna: historicalRookie ? undefined : detail.dna, forecast: proj,
+            comparison_overlay: overlayComp,
+            scenario: whatIfProj ? { adjustments: whatIfAdjustments, forecast: whatIfProj } : null,
+          },
+        })} />}
+      </div>
 
       {historicalRookie && (
         <div className="flex items-center gap-3 flex-wrap text-sm font-semibold text-cyan-300">
@@ -168,7 +184,10 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
         playerId={targetId}
         baseProjection={proj}
         whatIfProjection={whatIfProj}
-        onResult={setWhatIfProj}
+        onResult={(forecast, adjustments) => {
+          setWhatIfProj(forecast);
+          setWhatIfAdjustments(adjustments ?? null);
+        }}
         onMetricChange={setMetric}
       />
       <section className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 sm:p-5 space-y-4" aria-label={t('10-Dimension Playstyle DNA', '10维球风 DNA')}>

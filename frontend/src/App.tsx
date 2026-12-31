@@ -7,6 +7,7 @@ import { SkeletonLoader } from './components/SkeletonLoader';
 import { api } from './api/client';
 import { ForecastProvider } from './components/ForecastSettings';
 import type { SummaryStats } from './types';
+import type { ReviewSnapshot } from './components/AgentReviewButton';
 
 // Route-level code splitting for faster initial page load
 const ExplorerPage = lazy(() => import('./pages/ExplorerPage').then((m) => ({ default: m.ExplorerPage })));
@@ -21,6 +22,7 @@ const PlaystyleQuizPage = lazy(() =>
   import('./pages/PlaystyleQuizPage').then((m) => ({ default: m.PlaystyleQuizPage }))
 );
 const ModelLabPage = lazy(() => import('./pages/ModelLabPage').then((m) => ({ default: m.ModelLabPage })));
+const AgentPage = import.meta.env.MODE === 'pages' ? null : lazy(() => import('./pages/AgentPage').then((m) => ({ default: m.AgentPage })));
 
 function PageLoader() {
   const { t } = useLang();
@@ -37,6 +39,7 @@ function AppInner() {
   const [summary, setSummary] = useState<SummaryStats | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quizFocus, setQuizFocus] = useState(false);
+  const [review, setReview] = useState<{ snapshot: ReviewSnapshot; revision: number } | null>(null);
   const focusMode = activeTab === 'quiz' && quizFocus;
 
   const navigate = (tab: NavTab) => {
@@ -44,6 +47,10 @@ function AppInner() {
     scrollPositions.current[activeTab] = window.scrollY;
     setVisitedTabs((previous) => previous.includes(tab) ? previous : [...previous, tab]);
     setActiveTab(tab);
+  };
+  const onReview = import.meta.env.MODE === 'pages' ? undefined : (snapshot: ReviewSnapshot) => {
+    setReview((previous) => ({ snapshot, revision: (previous?.revision ?? 0) + 1 }));
+    navigate('agent');
   };
 
   useLayoutEffect(() => {
@@ -86,13 +93,15 @@ function AppInner() {
   const pages = {
     explorer: <ExplorerPage onSelectPlayer={handleSelectPlayer} summary={summary} />,
     projection: <PlayerProjectionPage playerId={selectedPlayerId} rookie={rookie}
-      onBack={() => navigate('explorer')} onSelectPlayer={handleSelectPlayer} />,
-    compare: <ComparePage onSelectPlayer={handleSelectPlayer} />,
-    prospect: <CustomProspectPage summary={summary} onSelectPlayer={handleSelectPlayer} />,
+      onBack={() => navigate('explorer')} onSelectPlayer={handleSelectPlayer} onReview={onReview} />,
+    compare: <ComparePage onSelectPlayer={handleSelectPlayer} onReview={onReview} />,
+    prospect: <CustomProspectPage summary={summary} onSelectPlayer={handleSelectPlayer} onReview={onReview} />,
     quiz: <PlaystyleQuizPage onSelectPlayer={handleSelectPlayer} focusMode={quizFocus}
       onFocusModeChange={setQuizFocus} active={activeTab === 'quiz'}
       shortcutsEnabled={activeTab === 'quiz' && !searchOpen} />,
-    model: <ModelLabPage summary={summary} onRefreshDone={loadSummary} />,
+    model: <ModelLabPage summary={summary} onRefreshDone={loadSummary} onReview={onReview} />,
+    agent: AgentPage ? <AgentPage key={review?.revision ?? 0}
+      snapshot={review?.snapshot ?? null} onNavigate={navigate} /> : null,
   };
 
   return (

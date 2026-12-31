@@ -25,9 +25,11 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { ModelPicker, useForecast } from '../components/ForecastSettings';
 import { ShotProfile } from '../components/ShotProfile';
 import { Explanation, InfoTip } from '../components/InfoTip';
+import { AgentReviewButton, type ReviewHandler } from '../components/AgentReviewButton';
 
 interface ComparePageProps {
   onSelectPlayer: (playerId: string, rookie?: boolean) => void;
+  onReview?: ReviewHandler;
 }
 
 const COLORS = ['#f59e0b', '#38bdf8', '#10b981'];
@@ -56,7 +58,7 @@ const PRESETS = [
   },
 ];
 
-export function ComparePage({ onSelectPlayer }: ComparePageProps) {
+export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
   const { lang, t } = useLang();
   const { model } = useForecast();
   const [selectedIds, setSelectedIds] = useState<string[]>(['5142718', '5104157', '4594268']);
@@ -202,6 +204,9 @@ export function ComparePage({ onSelectPlayer }: ComparePageProps) {
       {/* Player Selector Bar */}
       <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 flex flex-wrap items-center gap-3">
         <ModelPicker />
+        {onReview && <AgentReviewButton disabled={loading || failed || !entries.length}
+          onClick={() => onReview({ source: 'compare', title: entries.map((entry) => entry.player.full_name).join(' · '),
+            evidence: { requested_model: model, rookie, metric, alignment: alignMode, players: entries } })} />}
         <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
           <input type="checkbox" className="accent-amber-400" checked={rookie}
             onChange={(event) => setRookie(event.target.checked)} />

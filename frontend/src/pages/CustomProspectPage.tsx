@@ -9,10 +9,12 @@ import { ProjectionFanChart } from '../components/ProjectionFanChart';
 import { Explanation, InfoTip } from '../components/InfoTip';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { AgentReviewButton, type ReviewHandler } from '../components/AgentReviewButton';
 
 interface CustomProspectPageProps {
   summary: SummaryStats | null;
   onSelectPlayer: (playerId: string) => void;
+  onReview?: ReviewHandler;
 }
 
 interface SavedProspect {
@@ -23,7 +25,7 @@ interface SavedProspect {
   nbaPpg: number;
 }
 
-export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPageProps) {
+export function CustomProspectPage({ summary, onSelectPlayer, onReview }: CustomProspectPageProps) {
   const { t } = useLang();
   const { model } = useForecast();
   const request = useRef(0);
@@ -284,6 +286,8 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
                       </div>
                     )}
                   </div>
+                  {onReview && <AgentReviewButton onClick={() => onReview({ source: 'prospect',
+                    title: result.input_summary.name, evidence: { requested_model: model, submitted, evaluation: result } })} />}
                   <button
                     onClick={handleSave}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer"

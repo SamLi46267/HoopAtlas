@@ -11,6 +11,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { NbaTierBadge } from './NbaTierBadge';
 import { SkeletonLoader } from './SkeletonLoader';
 import { TableScroll } from './TableScroll';
+import { AgentReviewButton, type ReviewHandler } from './AgentReviewButton';
 
 const models: ReplayModel[] = ['tiered', 'adaptive', ...components, 'persistence'];
 const metrics = [
@@ -34,7 +35,7 @@ function useReplayLabels() {
   return { ...labels, adaptive: t('Adaptive · base', '自适应 · 原始') };
 }
 
-export function CareerReplayPanel() {
+export function CareerReplayPanel({ onReview }: { onReview?: ReviewHandler }) {
   const { t } = useLang();
   const labels = useReplayLabels();
   const [catalog, setCatalog] = useState<ReplayCatalog | null>(null);
@@ -82,6 +83,10 @@ export function CareerReplayPanel() {
           <Explanation label={t('Career Replay', '职业生涯重演')} className="block text-xs text-slate-400 mt-1">{t('Forecast the career before seeing what happened next.', '在揭晓未来之前预测职业生涯发展。')}</Explanation>
         </div>
         <span className="ml-auto rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">{t('10-year reveal', '十年实绩揭晓')}</span>
+        {onReview && ready && !caseFailed && catalog && <AgentReviewButton onClick={() => onReview({
+          source: 'model', title: entry.name,
+          evidence: { selected_model: model, metric, target_order: catalog.targets, replay },
+        })} />}
         {catalog && <Explanation label={t('Replay eligibility', '重演条件')} className="block text-xs text-slate-400 leading-relaxed">{t(
         `All eligible first- and second-year cases in the selected cohort (at least ${catalog.min_games} games and ${catalog.min_minutes} minutes). Each model and its calibration use only outcomes available by that cutoff; the historical archive was assembled later. Legacy Hybrid is not replayed because its installed weights use later seasons.`,
         `包含该届所有符合条件的第一、二年球员（至少 ${catalog.min_games} 场、${catalog.min_minutes} 分钟）。模型及校准仅使用截止赛季已知的结果；历史档案为事后整理。经典混合模型的现有权重含后续赛季，因此不参与重演。`

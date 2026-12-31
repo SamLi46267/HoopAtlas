@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from api.schemas import CompareRequest, CustomProspectRequest, QuizEvaluateRequest, WhatIfRequest
+from api.agent import router as agent_router
 from data.db import get_connection, get_meta
 from data.research import CURRENT, research_connection
 from ml.nba_tiers import ROOKIE_SHARE, nba_tier, rookie_eligible
@@ -31,6 +32,7 @@ ForecastModel = Literal["legacy", "omnicourt", "adaptive", "boosting", "ridge", 
 _PROJECTION_CACHE: dict[tuple, dict] = {}
 
 app = FastAPI(title="HoopAtlas API", version="2.0.0")
+app.include_router(agent_router)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(

@@ -10,7 +10,7 @@ interface WhatIfPanelProps {
   playerId: string;
   baseProjection: ProjectionResponse;
   whatIfProjection: ProjectionResponse | null;
-  onResult: (proj: ProjectionResponse | null) => void;
+  onResult: (proj: ProjectionResponse | null, adjustments?: Record<string, number>) => void;
   onMetricChange: (metric: string) => void;
 }
 
@@ -45,7 +45,7 @@ export function WhatIfPanel({
     try {
       const res = await api.runWhatIf(playerId, nextAdj, baseProjection.forecast_model, !!baseProjection.nba_tier?.rookie);
       if (sequence !== request.current) return;
-      onResult(res);
+      onResult(res, nextAdj);
       if (nextAdj.delta_bpg) onMetricChange('bpg');
     } catch {
       if (sequence === request.current) setFailed(true);
