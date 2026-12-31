@@ -16,6 +16,8 @@ const topics = [
   ['Projections & What-If', '预测与假设模拟', [
     ['The 10-year chart distinguishes actual results, projected median and the 10th–90th percentile range (floor to ceiling). Hover the chart for season, age, range and survival. Survival means playing at least 10 NBA games in that season; projected stats assume that threshold is reached.', '十年图表区分实际结果、预测中位数与第 10 至 90 百分位区间（下限至上限）。悬停图表可查看赛季、年龄、区间与留存率。留存指该赛季至少出战 10 场 NBA 比赛；预测数据以达到该门槛为条件。'],
     ['Legacy Hybrid blends machine learning and historical comparisons; the blend is player-specific. Choose a forecast model in Settings; it applies to Projection, What-If, Compare and Prospect. Historical scenarios are not as-of forecasts; use Career Replay for that.', '经典混合模型融合机器学习与历史相似球员，权重因球员而异。在设置中选择预测模型，将应用于发展预测、假设模拟、对比与新秀评估。历史情景模拟并非当年实时预测；如需历史回测，请使用职业生涯重演。'],
+    ['For young rim protectors with at least three elite seasons in the last four, Legacy and Adaptive blend the original BPG estimate with blocks per 36 minutes × projected minutes ÷ 36. The latest season must qualify. The weight declines after age 27. This is a heuristic; the shifted range is not recalibrated.', '对于近四季中至少三季达到精英盖帽水平（含最近一季）的年轻护框手，经典与自适应模型将原始预测与每 36 分钟盖帽数 × 预计上场时间 ÷ 36 加权。27 岁后权重递减。这是经验规则，调整后的区间未经重新校准。'],
+    ['What-If Lab: Rim protector adds one block per game to the input, not to the forecast. It does not add steals. The web edition uses presets; local sliders allow custom changes.', '假设实验室：护框提升预设会给输入数据增加场均 1 次盖帽，不增加抢断，也不会直接给预测结果加 1。网页版使用预设，本地版可用滑块自定义。'],
     ['Select a comparable player to overlay their career in cyan. What-If sliders and presets show a live counterfactual curve in emerald, not a guaranteed improvement.', '选择相似球员即可叠加青色生涯曲线。假设模拟滑块与预设以翠绿色曲线展示实时假设结果，并非保证提升。'],
   ]],
   ['Compare & Prospect', '横向对比与新秀评估', [
@@ -46,7 +48,7 @@ export function SettingsGuide() {
   return (
     <div className="settings-guide space-y-2 mt-4">
       <h2 className="text-lg font-bold text-white">{t('HoopAtlas guide', 'HoopAtlas 使用指南')}</h2>
-      <p className="text-sm text-slate-300">{t('Explore any topic below. To see explanations in context, turn on Inline explanations in Settings.', '展开下方主题查看说明。如需在页面中直接查看说明，请在设置中开启页面说明。')}</p>
+      <p className="text-sm text-slate-300">{t('Click a circled question mark for help. To show all notes on the page, enable Inline explanations in Settings.', '点击圆圈问号查看说明。在设置中开启页面说明，可直接显示所有注释。')}</p>
       {topics.map(([en, zh, paragraphs]) => (
         <details key={en}>
           <summary>{t(en, zh)}</summary>

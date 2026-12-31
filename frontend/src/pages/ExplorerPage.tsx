@@ -5,7 +5,7 @@ import type { PlayerRow, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { NbaTierBadge } from '../components/NbaTierBadge';
-import { InfoTip } from '../components/InfoTip';
+import { Explanation, InfoTip } from '../components/InfoTip';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { TableScroll } from '../components/TableScroll';
 
@@ -88,7 +88,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
         <div>
           <div className="section-label">{import.meta.env.MODE === 'pages' ? t('Web edition · 1992–93 to 2026–27', '网页版 · 1992–93 至 2026–27') : t('Scouting database · 1990–91 to 2026–27', '球探数据库 · 1990–91 至 2026–27')}</div>
           <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">{t('Player Explorer', '球员探索')}</h1>
-          <p className="inline-explanation text-sm text-slate-400 mt-1">{t('Search, filter and open any player’s career projection.', '搜索、筛选并打开任意球员的生涯预测。')}</p>
+          <Explanation label={t('Player Explorer', '球员探索')} className="block text-sm text-slate-400 mt-1">{t('Search, filter and open any player’s career projection.', '搜索、筛选并打开任意球员的生涯预测。')}</Explanation>
         </div>
         <span className="text-xs font-semibold text-cyan-300 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5">
           {import.meta.env.MODE === 'pages' ? t('Selected players', '精选球员') : t('Local scouting data', '本地球探数据')}
@@ -103,7 +103,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
           <div className="text-2xl font-black tabular-nums text-white mt-1">
             {summary ? summary.total_player_seasons.toLocaleString() : '—'}
           </div>
-          <div className="inline-explanation text-xs text-amber-400 mt-0.5">{summary?.season_range.replace(' to ', t(' to ', ' 至 ')) || '—'}</div>
+          <Explanation label={t('Player-seasons', '球员赛季记录')} className="block text-xs text-amber-400 mt-0.5">{summary?.season_range.replace(' to ', t(' to ', ' 至 ')) || '—'}</Explanation>
         </div>
         <div className="stat-card rounded-xl border border-slate-800 bg-[#0c1322] p-4">
           <div className="text-[11px] uppercase tracking-wider text-slate-400">
@@ -112,7 +112,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
           <div className="text-2xl font-black tabular-nums text-white mt-1">
             {summary ? summary.total_players.toLocaleString() : '—'}
           </div>
-          <div className="inline-explanation text-xs text-cyan-400 mt-0.5">{t(`${seasonCount} NBA Seasons`, `跨越 ${seasonCount} 个赛季`)}</div>
+          <Explanation label={t('Unique players', '收录球员总数')} className="block text-xs text-cyan-400 mt-0.5">{t(`${seasonCount} NBA Seasons`, `跨越 ${seasonCount} 个赛季`)}</Explanation>
         </div>
         <div className="stat-card rounded-xl border border-slate-800 bg-[#0c1322] p-4">
           <div className="text-[11px] uppercase tracking-wider text-slate-400">
@@ -131,7 +131,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
           <div className="text-2xl font-black tabular-nums text-amber-300 mt-1">
             {summary ? summary.active_starters.toLocaleString() : '—'}
           </div>
-          <div className="inline-explanation text-xs text-slate-400 mt-0.5">{t('Includes top rookies', '含本季主力新秀')}</div>
+          <Explanation label={t('Active starters', '现役首发')} className="block text-xs text-slate-400 mt-0.5">{t('Includes top rookies', '含本季主力新秀')}</Explanation>
         </div>
       </div>
 

@@ -31,7 +31,7 @@ import { OrderRanker } from '../components/OrderRanker';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { ShareCardExport } from '../components/ShareCardExport';
 import { SkeletonLoader } from '../components/SkeletonLoader';
-import { InfoTip } from '../components/InfoTip';
+import { Explanation, InfoTip } from '../components/InfoTip';
 import { SeriesTooltip } from '../components/ChartTooltip';
 import { canUseQuizShortcut } from '../components/quizShortcuts';
 
@@ -373,12 +373,12 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
               <Compass className="w-5 h-5 text-amber-400" />
               {t('100-Question Playbook & Playstyle DNA Test', '100 题战术板与实战球风 DNA 测试')}
             </h1>
-            <p className="inline-explanation text-xs text-slate-400">
+            <Explanation label={t('Playbook', '战术板')} className="block text-xs text-slate-400">
               {t(
                 'Zero NBA trivia required. Read 24 animated 10-player plays, rank your priorities, and match to 3 Stable NBA Starters.',
                 '无需任何 NBA 知识！阅读 24 套动态 10 人战术板、排序你的球场优先级，匹配最契合的 3 位稳定 NBA 首发。'
               )}
-            </p>
+            </Explanation>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Full 100Q vs Express 30Q toggle */}
@@ -549,12 +549,14 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
           <span key={q.id} className="quiz-prompt-in">{t(q.prompt_en, q.prompt_zh)}</span>
         </h2>
 
-        <div className="quiz-keys inline-explanation flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+        <Explanation key={q.id} label={t('Keyboard shortcuts', '键盘快捷键')} className="block">
+          <span className="quiz-keys flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
           {q.type === 'scale' && <span><kbd>1–5</kbd> {t('Rate', '评分')}</span>}
           {(q.type === 'choice' || q.type === 'playbook_choice') && <span><kbd>A–D</kbd> {t('Choose', '选择')}</span>}
           <span><kbd>←</kbd> <kbd>→</kbd> {t('Previous / next', '上一题 / 下一题')}</span>
           {q.playbook && <span><kbd>{t('Space', '空格')}</kbd> {t('Play / pause', '播放 / 暂停')}</span>}
-        </div>
+          </span>
+        </Explanation>
 
         <div className={q.playbook ? 'quiz-play-grid' : 'space-y-3'}>
         {/* Animated 10-Player Playbook Court */}

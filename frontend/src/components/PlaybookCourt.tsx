@@ -1,3 +1,4 @@
+import { Explanation } from './InfoTip';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { PlaybookData } from '../types';
@@ -447,9 +448,6 @@ export function PlaybookCourt({ questionId, playbook, highlightOption = null, sh
           <circle ref={ballRef} cx={0} cy={0} r={isHalf ? 7.5 : 6.5} fill="#f97316" stroke="#1e293b" strokeWidth={1.5} />
         </svg>
       </div>
-      <div className="inline-explanation px-3.5 pb-2 text-[11px] text-slate-400 bg-[#080e1a]">
-        {t('Small chevrons show players’ movement direction.', '小箭头表示球员的移动方向。')}
-      </div>
 
       {/* Real-time playback controls */}
       <div className="flex flex-wrap items-center gap-3 px-3.5 py-2 border-t border-slate-800/80 bg-slate-900/60">
@@ -470,6 +468,9 @@ export function PlaybookCourt({ questionId, playbook, highlightOption = null, sh
           <RotateCcw className="w-3.5 h-3.5" />
           <span>{t('Replay', '重播')}</span>
         </button>
+        <Explanation label={t('Player movement', '球员移动')} className="block px-3.5 pb-2 text-[11px] text-slate-400 bg-[#080e1a]">
+        {t('Small chevrons show players’ movement direction.', '小箭头表示球员的移动方向。')}
+        </Explanation>
 
         <input
           ref={scrubRef}

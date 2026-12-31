@@ -6,7 +6,7 @@ import { api } from '../api/client';
 import type { CustomProspectResponse, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { ProjectionFanChart } from '../components/ProjectionFanChart';
-import { InfoTip } from '../components/InfoTip';
+import { Explanation, InfoTip } from '../components/InfoTip';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 
@@ -94,12 +94,12 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
             <UserPlus className="w-5 h-5 text-amber-400" />
             {t('Custom Prospect Evaluator (HS / NCAA / Int’l → NBA)', '自定义新秀评估器（高中 / NCAA / 国际 → NBA）')}
           </h1>
-          <p className="inline-explanation text-xs text-slate-400 mt-0.5">
+          <Explanation label={t('Custom Prospect', '自定义新秀')} className="block text-xs text-slate-400 mt-0.5">
             {t(
-              'Enter stats for any future prospect not yet in the NBA. We translate them to an NBA rookie baseline and project 10 years forward.',
-              '输入任意尚未进入 NBA 的球员数据（如高中生），模型会先换算至 NBA 新秀基准线，再预测未来 10 年发展轨迹。'
+              'Choose a preset or enter your own stats in the local edition. We translate pre-NBA stats to a rookie baseline and project 10 years forward.',
+              '选择预设或在本地版输入球员数据。模型将其换算为 NBA 新秀基准，再预测未来 10 年发展轨迹。'
             )}
-          </p>
+          </Explanation>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -121,11 +121,12 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Input Form */}
-        <fieldset disabled={import.meta.env.MODE === 'pages'} className="min-w-0 lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-4">
+        <fieldset className="min-w-0 lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <label className="text-[11px] text-slate-400">{t('Prospect Name', '球员姓名')}</label>
               <input
+                disabled={import.meta.env.MODE === 'pages'}
                 value={form.name}
                 onChange={(e) => updateField('name', e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"
@@ -135,6 +136,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
             <div className="col-span-2">
               <label className="text-[11px] text-slate-400">{t('Competition Level', '当前联赛级别')}</label>
               <select
+                disabled={import.meta.env.MODE === 'pages'}
                 value={form.competition_level}
                 onChange={(e) => updateField('competition_level', e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"
@@ -149,11 +151,11 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
 
             <div>
               <label className="text-[11px] text-slate-400">{t('Age', '年龄')}</label>
-              <input type="number" min={16} max={26} value={form.age} onChange={(e) => updateField('age', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              <input disabled={import.meta.env.MODE === 'pages'} type="number" min={16} max={26} value={form.age} onChange={(e) => updateField('age', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div>
               <label className="text-[11px] text-slate-400">{t('Position', '位置')}</label>
-              <select value={form.pos_group} onChange={(e) => updateField('pos_group', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+              <select disabled={import.meta.env.MODE === 'pages'} value={form.pos_group} onChange={(e) => updateField('pos_group', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
                 <option value="G">{t('Guard (G)', '后卫 (G)')}</option>
                 <option value="W">{t('Wing (W)', '侧翼 (W)')}</option>
                 <option value="B">{t('Big (B)', '内线 (B)')}</option>
@@ -161,12 +163,12 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
             </div>
             <div>
               <label className="text-[11px] text-slate-400">{t('Height (in)', '身高 (英寸)')}</label>
-              <input type="number" step={0.5} value={form.height_in} onChange={(e) => updateField('height_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              <input disabled={import.meta.env.MODE === 'pages'} type="number" step={0.5} value={form.height_in} onChange={(e) => updateField('height_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div>
               <label className="text-[11px] text-slate-400">{t('Wingspan (in)', '臂展 (英寸)')}</label>
               <InfoTip term="ape_index" />
-              <input type="number" step={0.5} value={form.wingspan_in} onChange={(e) => updateField('wingspan_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              <input disabled={import.meta.env.MODE === 'pages'} type="number" step={0.5} value={form.wingspan_in} onChange={(e) => updateField('wingspan_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div className="col-span-2 flex items-center justify-between text-xs text-slate-400 border border-slate-700/60 bg-slate-900/50 rounded-lg px-3 py-2">
               <span>{t('Ape Index (wingspan − height)', '臂展差（臂展 − 身高）')}</span>
@@ -188,6 +190,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
                 <div key={f.k}>
                   <label className="text-[10px] text-slate-400">{f.l}</label>
                   <input
+                    disabled={import.meta.env.MODE === 'pages'}
                     type="number"
                     step={0.1}
                     value={form[f.k]}
@@ -216,6 +219,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
                   <span className="font-mono font-bold text-amber-300">{form[sl.k]}</span>
                 </div>
                 <input
+                  disabled={import.meta.env.MODE === 'pages'}
                   type="range"
                   min={1}
                   max={10}

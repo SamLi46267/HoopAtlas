@@ -24,7 +24,7 @@ import { ChartTooltipCard, ProjectionBandDetails, SeriesTooltip } from '../compo
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { ModelPicker, useForecast } from '../components/ForecastSettings';
 import { ShotProfile } from '../components/ShotProfile';
-import { InfoTip } from '../components/InfoTip';
+import { Explanation, InfoTip } from '../components/InfoTip';
 
 interface ComparePageProps {
   onSelectPlayer: (playerId: string, rookie?: boolean) => void;
@@ -59,7 +59,7 @@ export function ComparePage({ onSelectPlayer }: ComparePageProps) {
   const [rookie, setRookie] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [metric, setMetric] = useState<'impact_score' | 'ppg' | 'apg' | 'rpg' | 'ts_pct'>('impact_score');
+  const [metric, setMetric] = useState<'impact_score' | 'ppg' | 'apg' | 'rpg' | 'bpg' | 'ts_pct'>('impact_score');
   const [alignMode, setAlignMode] = useState<'offset' | 'age'>('offset');
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState<PlayerRow[]>([]);
@@ -171,12 +171,12 @@ export function ComparePage({ onSelectPlayer }: ComparePageProps) {
             <GitCompare className="w-5 h-5 text-amber-400" />
             {t('Side-by-Side Player Comparison Arena', '多球员横向对比竞技场')}
           </h1>
-          <p className="inline-explanation text-xs text-slate-400 mt-0.5">
+          <Explanation label={t('Compare', '横向对比')} className="block text-xs text-slate-400 mt-0.5">
             {t(
               'Overlay up to 3 players’ 10-year ML projections, Playstyle DNA radars, and Career Tier probabilities.',
               '同时叠加最多 3 名球员的 10 年机器学习发展预测、10 维球风雷达与生涯层级概率。'
             )}
-          </p>
+          </Explanation>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((pr) => (
@@ -273,6 +273,7 @@ export function ComparePage({ onSelectPlayer }: ComparePageProps) {
                 {t('10-Year Projected Trajectory Overlay', '未来 10 年预测曲线叠加')}
                 {rookie && <span className="ml-2 text-xs text-cyan-300">{t('Rookies · today’s model', '新秀赛季 · 当前模型')}</span>}
                 {metric === 'impact_score' && <InfoTip term="impact_score" />}
+                {metric === 'bpg' && <InfoTip term="bpg" />}
                 {metric === 'ts_pct' && <InfoTip term="ts_pct" />}
               </h2>
               <div className="flex flex-wrap items-center gap-2">
@@ -291,8 +292,8 @@ export function ComparePage({ onSelectPlayer }: ComparePageProps) {
                   </button>
                 </div>
 
-                <div className="flex gap-1">
-                  {(['impact_score', 'ppg', 'rpg', 'apg', 'ts_pct'] as const).map((m) => (
+                <div className="flex flex-wrap gap-1">
+                  {(['impact_score', 'ppg', 'rpg', 'apg', 'bpg', 'ts_pct'] as const).map((m) => (
                     <button
                       key={m}
                       onClick={() => setMetric(m)}
@@ -320,7 +321,7 @@ export function ComparePage({ onSelectPlayer }: ComparePageProps) {
                     const points = payload[0].payload.points as Array<ProjectionPoint | undefined>;
                     const format = (value: number) => metric === 'ts_pct'
                       ? `${(value * 100).toFixed(1)}%`
-                      : `${metric === 'impact_score' && value >= 0 ? '+' : ''}${value.toFixed(1)}`;
+                      : `${metric === 'impact_score' && value >= 0 ? '+' : ''}${value.toFixed(metric === 'bpg' ? 2 : 1)}`;
                     const title = alignMode === 'age' ? t(`Age ${label}`, `${label} 岁`) : t(`Horizon ${label}`, `预测跨度 ${String(label).replace('y', '年')}`);
                     return (
                       <ChartTooltipCard title={title}>
@@ -353,7 +354,7 @@ export function ComparePage({ onSelectPlayer }: ComparePageProps) {
                       strokeWidth={2.8}
                       dot={{ r: 3.5, fill: COLORS[i] }}
                       connectNulls
-                      animationDuration={450}
+                      isAnimationActive={false}
                     />
                   ))}
                 </LineChart>

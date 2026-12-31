@@ -31,6 +31,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
   const { t } = useLang();
   const [detail, setDetail] = useState<PlayerDetailResponse | null>(null);
   const [proj, setProj] = useState<ProjectionResponse | null>(null);
+  const [metric, setMetric] = useState('impact_score');
   const [whatIfProj, setWhatIfProj] = useState<ProjectionResponse | null>(null);
   const [overlayComp, setOverlayComp] = useState<HistoricalComp | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -152,7 +153,8 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
       </div>
 
       {/* Main Projection Fan Chart (with optional Comp & What-If overlays) */}
-      <ProjectionFanChart projection={proj} overlayComp={overlayComp} whatIfProjection={whatIfProj} />
+      <ProjectionFanChart projection={proj} overlayComp={overlayComp} whatIfProjection={whatIfProj}
+        selectedMetric={metric} onMetricChange={setMetric} />
 
       {/* Interactive What-If Development Simulator */}
       <WhatIfPanel
@@ -160,6 +162,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
         baseProjection={proj}
         whatIfProjection={whatIfProj}
         onResult={setWhatIfProj}
+        onMetricChange={setMetric}
       />
       <ShotProfile projection={proj} />
 

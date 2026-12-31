@@ -126,6 +126,9 @@
       "delta_ts_pct": 6,
       "delta_apg": 2,
       "delta_stocks": 1
+    },
+    {
+      "delta_bpg": 1
     }
   ],
   "players": [

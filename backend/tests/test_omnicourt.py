@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from api.main import app
 from data.research import COMPLETE, CURRENT, FIRST, ZONES, research_connection, valid_snapshot
 from ml.omni_features import COMPONENTS, OUTCOMES, outcomes
-from ml.nba_tiers import career_tier, development_weight, nba_tier
+from ml.nba_tiers import adjust_rim_protection, career_tier, development_weight, nba_tier
 from ml.replay_omni import ELIGIBLE_ORIGINS, REPLAY_PATH, calibration_origins
 from ml.train_omni import REPORT, combine
 
@@ -93,6 +93,37 @@ def test_nba_weights_apply_to_blends_not_component_models_or_custom():
             assert scenario["nba_tier"]["development_weight"] == tier["development_weight"]
             custom = client.post(f"/api/prospect/evaluate?model={mode}", json={}).json()["projection"]
             assert "nba_tier" not in custom and "aging_weight" not in custom["model_blend"]
+
+
+def test_elite_rim_protection_uses_observed_rates_not_identity():
+    history = [dict(age=age, minutes=2000, mpg=30, bpg=3, blk36=3.6) for age in range(20, 23)]
+    point = {"age": 24, "metrics": {"mpg": {"median": 35}, "bpg": {"floor": 1, "median": 2, "ceiling": 3}}}
+    result = {"nba_tier": {"level": "starter"}, "forecast_model": "legacy", "projection": [point]}
+    assert "rim_protection" not in adjust_rim_protection(result, history[:2])
+    assert "rim_protection" not in adjust_rim_protection(result, [*history[:2], dict(history[-1], minutes=499)])
+    assert "rim_protection" not in adjust_rim_protection(dict(result, forecast_model="ridge"), history)
+    assert "rim_protection" not in adjust_rim_protection(dict(result, nba_tier=None), history)
+    adjusted = adjust_rim_protection(result, history)
+    assert adjusted["rim_protection"]["blocks_per_36"] == 3.6
+    assert abs(point["metrics"]["bpg"]["median"] - (2 * 0.05 + 3.5 * 0.95)) < 0.01
+
+
+def test_blocks_scenario_and_compare_use_same_forecast():
+    path = "/api/players/5104157"
+    for mode in ("legacy", "adaptive"):
+        result = client.get(f"{path}/projection?model={mode}").json()
+        comparison = client.post(f"/api/compare?model={mode}", json={"player_ids": ["5104157"]}).json()
+        assert comparison["players"][0]["projection"] == result
+        assert result["rim_protection"]["shares"][0] > result["rim_protection"]["shares"][-1]
+        scenario = client.post(f"{path}/what-if?model={mode}", json={"delta_bpg": 1}).json()
+        assert scenario["history"][-1]["metrics"]["spg"] == result["history"][-1]["metrics"]["spg"]
+        assert scenario["projection"][0]["metrics"]["bpg"]["median"] > result["projection"][0]["metrics"]["bpg"]["median"]
+        for forecast in (result, scenario):
+            for point in forecast["projection"]:
+                band = point["metrics"]["bpg"]
+                assert 0 <= band["floor"] <= band["median"] <= band["ceiling"]
+        assert "rim_protection" not in client.get(f"{path}/projection?model={mode}&rookie=true").json()
+    assert client.post(f"{path}/what-if", json={"delta_bpg": 3}).status_code == 422
 
 
 def test_history_union_and_zone_reconciliation():

@@ -70,6 +70,7 @@ export const liveApi = {
       delta_apg: number;
       delta_tov: number;
       delta_stocks: number;
+      delta_bpg?: number;
       delta_mpg: number;
     },
     model: ForecastModel = 'legacy',

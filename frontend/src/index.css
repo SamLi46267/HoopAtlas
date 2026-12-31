@@ -201,7 +201,15 @@
 .explanation-switch.is-on { background: #f59e0b; }
 .explanation-switch.is-on > span { transform: translateX(1.05rem); background: #111827; }
 :root:not([data-explanations="on"]) .inline-explanation,
-:root:not([data-explanations="on"]) .app-page .info-tip { display: none; }
+:root[data-explanations="on"] .compact-help { display: none; }
+:root:not([data-explanations="on"]) :is(h1,h2,h3):has(+ .compact-help) { display: inline-flex; vertical-align: middle; }
+.stat-card:has(> .compact-help) { position: relative; }
+.stat-card > .compact-help { position: absolute; top: 0.75rem; right: 0.6rem; margin: 0; }
+:root:not([data-explanations="on"]) .stat-card:has(> .compact-help) > :first-child { padding-right: 1.25rem; }
+.info-tip:has(:popover-open) > button { color: #fbbf24; background: #f59e0b1f; }
+.recharts-line-curve { stroke-linejoin: round; stroke-linecap: round; }
+.recharts-line-dots { animation: points-in 300ms ease-out; }
+@keyframes points-in { from { opacity: .35; } to { opacity: 1; } }
 .appearance-option[aria-pressed="true"] > svg { animation: badge-in 280ms var(--lab-spring); }
 .theme-swatch {
   width: 1.9rem;
@@ -219,11 +227,13 @@
   min-width: 24px;
   border-radius: 50%;
   color: var(--color-slate-400);
-  cursor: help;
+  cursor: pointer;
 }
 .info-tip > button:hover, .info-tip > button:focus-visible { color: #fbbf24; background: #f59e0b14; }
 .term-popover {
-  width: 19rem;
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: min(21rem, 60dvh);
+  overflow: auto;
   inset: 0;
   margin: auto;
   text-align: left;
@@ -234,7 +244,7 @@
 }
 @supports (position-area: bottom) {
   .appearance-menu { inset: auto; position-area: bottom span-left; margin: 0.5rem 0 0; position-try-fallbacks: flip-inline, flip-block; }
-  .term-popover { inset: auto; position-area: bottom span-right; margin: 0.4rem 0; position-try-fallbacks: flip-block, flip-inline; }
+  .term-popover { inset: auto; position-area: bottom span-right; margin: 0.4rem 0; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
 }
 
 .table-scroll { overflow-x: auto; scrollbar-color: var(--lab-border) var(--lab-deep); scrollbar-width: auto; }

@@ -42,6 +42,7 @@ class WhatIfRequest(BaseModel):
     delta_ts_pct: float = Field(default=0.0, ge=-12.0, le=15.0)
     delta_apg: float = Field(default=0.0, ge=-5.0, le=8.0)
     delta_tov: float = Field(default=0.0, ge=-3.0, le=3.0)
+    delta_bpg: float = Field(default=0.0, ge=-2.0, le=2.0)
     delta_stocks: float = Field(default=0.0, ge=-2.0, le=4.0)
     delta_mpg: float = Field(default=0.0, ge=-10.0, le=12.0)
 

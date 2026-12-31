@@ -89,6 +89,8 @@ def export(output):
     summary = main.stats_summary(Response())
     summary.update(total_player_seasons=len(rows), total_players=len(SCENARIOS["players"]),
                    seasons_min=min(row["season"] for row in rows))
+    summary["season_range"] = " to ".join(
+        f"{year - 1}-{str(year)[-2:]}" for year in (summary["seasons_min"], summary["seasons_max"]))
     save("summary", summary)
 
 

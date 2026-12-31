@@ -13,7 +13,7 @@ import {
 import type { HistoricalComp, ProjectionResponse } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { ChartTooltipCard, ProjectionBandDetails, TooltipValues } from './ChartTooltip';
-import { InfoTip } from './InfoTip';
+import { Explanation, InfoTip } from './InfoTip';
 import { ModelMix, useForecast } from './ForecastSettings';
 
 const METRICS = [
@@ -31,16 +31,22 @@ interface ProjectionFanChartProps {
   projection: ProjectionResponse;
   overlayComp?: HistoricalComp | null;
   whatIfProjection?: ProjectionResponse | null;
+  selectedMetric?: string;
+  onMetricChange?: (metric: string) => void;
 }
 
 export function ProjectionFanChart({
   projection,
   overlayComp = null,
   whatIfProjection = null,
+  selectedMetric,
+  onMetricChange,
 }: ProjectionFanChartProps) {
   const { t } = useLang();
   const { labels } = useForecast();
-  const [metric, setMetric] = useState<string>('impact_score');
+  const [localMetric, setLocalMetric] = useState('impact_score');
+  const metric = selectedMetric ?? localMetric;
+  const setMetric = onMetricChange ?? setLocalMetric;
   const meta = METRICS.find((m) => m.key === metric) || METRICS[0];
 
   const chartData = useMemo(() => {
@@ -109,14 +115,14 @@ export function ProjectionFanChart({
                   ? t('Tracking', '追踪数据') : projection.depth === 'shots' ? t('Shot data', '投篮数据') : t('Box score', '基础统计')}
                 {projection.current_season < 2026 && t(' · Retrospective scenario, not an as-of forecast', ' · 历史情景模拟，非当年实时预测')}
               </span>
-            ) : <><span className="text-amber-300 font-semibold">{labels.legacy}</span>{!projection.nba_tier && <span className="inline-explanation ml-2">{t(
+            ) : <><span className="text-amber-300 font-semibold">{labels.legacy}</span>{!projection.nba_tier && <Explanation label={t('Model weights', '模型权重')} className="ml-2">{t(
               `Blend: ${Math.round(projection.model_blend.ml_weight * 100)}% ML Ensemble + ${Math.round(projection.model_blend.comp_weight * 100)}% Historical Comps`,
               `模型融合：${Math.round(projection.model_blend.ml_weight * 100)}% 机器学习集成 + ${Math.round(projection.model_blend.comp_weight * 100)}% 历史相似轨迹`
-            )}</span>}</>}
+            )}</Explanation>}</>}
             {overlayComp && (
-              <span className="inline-explanation ml-2 text-cyan-300 font-semibold">
-                · {t(`Overlay: ${overlayComp.full_name} (from age ${overlayComp.comp_age})`, `对比曲线：${overlayComp.full_name}（${overlayComp.comp_age}岁起）`)}
-              </span>
+              <Explanation label={t('Career overlay', '生涯对比')} className="ml-2 text-cyan-300 font-semibold">
+                {t(`Overlay: ${overlayComp.full_name} (from age ${overlayComp.comp_age})`, `对比曲线：${overlayComp.full_name}（${overlayComp.comp_age}岁起）`)}
+              </Explanation>
             )}
           </p>
         </div>
@@ -146,6 +152,7 @@ export function ProjectionFanChart({
         <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-amber-400" />{t('Projected median', '预测中位')}</span>
         {overlayComp && <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-cyan-400" />{overlayComp.full_name}</span>}
         {whatIfProjection && <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-emerald-400" />{t('What-If median', '假设进化中位')}</span>}
+        {metric === 'bpg' && <InfoTip term="bpg" />}
         {metric === 'impact_score' && <InfoTip term="impact_score" />}
         {metric === 'ts_pct' && <InfoTip term="ts_pct" />}
       </div>
@@ -180,12 +187,12 @@ export function ProjectionFanChart({
             <Area type="monotone" dataKey="bandBase" stackId="fan" stroke="none" fill="transparent" isAnimationActive={false} />
             <Area type="monotone" dataKey="bandRange" stackId="fan" stroke="none" fill="#f59e0b" fillOpacity={0.18} isAnimationActive={false} />
             {/* Historical actual line */}
-            <Line type="monotone" dataKey="actual" stroke="#e2e8f0" strokeWidth={2.6} dot={{ r: 3.5, fill: '#e2e8f0' }} connectNulls animationDuration={450} />
+            <Line type="monotone" dataKey="actual" stroke="#e2e8f0" strokeWidth={2.6} dot={{ r: 3.5, fill: '#e2e8f0' }} connectNulls isAnimationActive={false} />
             {/* Projected Median line */}
-            <Line type="monotone" dataKey="median" stroke="#f59e0b" strokeWidth={2.8} strokeDasharray="5 3" dot={{ r: 3, fill: '#f59e0b' }} connectNulls animationDuration={450} />
+            <Line type="monotone" dataKey="median" stroke="#f59e0b" strokeWidth={2.8} strokeDasharray="5 3" dot={{ r: 3, fill: '#f59e0b' }} connectNulls isAnimationActive={false} />
             {/* Invisible tooltip anchor lines for ceiling / floor */}
-            <Line type="monotone" dataKey="ceiling" stroke="#f59e0b" strokeOpacity={0.38} strokeWidth={1.1} dot={false} connectNulls animationDuration={450} />
-            <Line type="monotone" dataKey="floor" stroke="#f59e0b" strokeOpacity={0.38} strokeWidth={1.1} dot={false} connectNulls animationDuration={450} />
+            <Line type="monotone" dataKey="ceiling" stroke="#f59e0b" strokeOpacity={0.38} strokeWidth={1.1} dot={false} connectNulls isAnimationActive={false} />
+            <Line type="monotone" dataKey="floor" stroke="#f59e0b" strokeOpacity={0.38} strokeWidth={1.1} dot={false} connectNulls isAnimationActive={false} />
             {/* Optional Historical Comp Overlay */}
             {overlayComp && (
               <Line
@@ -195,7 +202,7 @@ export function ProjectionFanChart({
                 strokeWidth={2.4}
                 dot={{ r: 3, fill: '#38bdf8' }}
                 connectNulls
-                animationDuration={450}
+                isAnimationActive={false}
               />
             )}
             {/* Optional What-If Counterfactual Curve */}
@@ -208,7 +215,7 @@ export function ProjectionFanChart({
                 strokeDasharray="6 3"
                 dot={{ r: 3.5, fill: '#10b981' }}
                 connectNulls
-                animationDuration={450}
+                isAnimationActive={false}
               />
             )}
           </ComposedChart>

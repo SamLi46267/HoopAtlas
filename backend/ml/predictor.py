@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from data.research import research_connection
-from ml.nba_tiers import DEVELOPMENT_METRICS, career_tier, development_weight, tier_summary
+from ml.nba_tiers import DEVELOPMENT_METRICS, adjust_rim_protection, career_tier, development_weight, tier_summary
 from ml.omnicourt import ARTIFACT, bundle as omni_bundle, predict as predict_omni, profile_data
 from ml.features import (
     MODEL_FEATURES,
@@ -327,14 +327,18 @@ def predict_career(
     include_drivers: bool = True,
     model: str = "legacy",
     observed_tier: Optional[dict] = None,
+    observed_history: Optional[List[Dict[str, Any]]] = None,
 ) -> dict:
     """Run draft-aware hybrid 3-layer projection over next 10 seasons with attribution drivers."""
     artifact = omni_bundle(ARTIFACT.stat().st_mtime_ns) if ARTIFACT.is_file() else None
     profile = profile_data(exclude_player_id, history, artifact["pool"]) if artifact else []
     tier = (observed_tier or career_tier(history, bio or {})) if exclude_player_id is not None else None
+    observed = observed_history or history
+    block_delta = history[-1]["bpg"] - observed[-1]["bpg"]
     if model != "legacy" and artifact:
-        return predict_omni(history, {**(bio or {}), "pos_group": pos_group}, exclude_player_id,
+        result = predict_omni(history, {**(bio or {}), "pos_group": pos_group}, exclude_player_id,
                             player_name, model, include_drivers, artifact, profile, tier)
+        return adjust_rim_protection(result, observed, block_delta)
     if history[-1]["season"] >= 2001:
         history = [row for row in history if row["season"] >= 2001]
     bundle = get_bundle()
@@ -528,7 +532,7 @@ def predict_career(
     drivers = compute_projection_drivers(X, bundle) if include_drivers else []
     scouting = _generate_scouting_report(feat, pos_group, tier_probs, peak_impact, player_name)
 
-    return {
+    result = {
         "player_name": player_name,
         "profiles": profile,
         "forecast_model": "legacy",
@@ -551,6 +555,7 @@ def predict_career(
             "comp_pool_size": len(comps),
         },
     }
+    return adjust_rim_protection(result, observed, block_delta)
 
 
 def predict_what_if(
@@ -605,7 +610,7 @@ def predict_what_if(
     new_apg = _clamp(float(latest["apg"]) + d_apg, 0.2, 14.0)
     new_tov = _clamp(float(latest["tov"]) + d_tov, 0.3, 6.5)
     new_spg = _clamp(float(latest["spg"]) + d_stocks * 0.55, 0.1, 3.2)
-    new_bpg = _clamp(float(latest["bpg"]) + d_stocks * 0.45, 0.0, 4.5)
+    new_bpg = _clamp(float(latest["bpg"]) + d_stocks * 0.45 + adjustments.get("delta_bpg", 0.0), 0.0, 6.0)
     new_rpg = _clamp(float(latest["rpg"]) + d_mpg * 0.12, 0.5, 16.5)
 
     scale36 = 36.0 / max(new_mpg, 6.0)
@@ -656,6 +661,7 @@ def predict_what_if(
         apply_rookie_shrinkage=apply_shrink,
         comp_blend_weight=0.32,  # lean slightly more toward ML so What-If sliders respond smoothly
         observed_tier=observed_tier,
+        observed_history=history,
         bio=bio,
         model=model,
     )

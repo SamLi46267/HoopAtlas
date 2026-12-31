@@ -79,3 +79,31 @@ def tier_summary(tier, weight, trajectory):
     metrics = peak["metrics"]
     level = performance_tier(metrics["impact_score"]["median"], metrics["mpg"]["median"])
     return {"nba_tier": {**tier, "peak": level, "development_weight": weight}}
+
+
+def adjust_rim_protection(result, history, block_delta=0.0):
+    if not result.get("nba_tier") or result["forecast_model"] not in ("legacy", "adaptive"):
+        return result
+    recent = history[-4:]
+    if recent[-1]["age"] > 26:
+        return result
+    qualifying = [row for row in recent if row["minutes"] >= 500 and row["bpg"] >= 2.8
+                  and row["blk36"] >= 3.4]
+    if len(qualifying) < 3 or qualifying[-1] is not recent[-1]:
+        return result
+
+    minutes = sum(row["minutes"] for row in recent)
+    rate = sum(row["blk36"] * row["minutes"] for row in recent) / minutes
+    rate = max(0.0, rate + block_delta * 36 / recent[-1]["mpg"])
+    reliability = min(0.95, minutes / 6000)
+    shares = []
+    for point in result["projection"]:
+        metrics = point["metrics"]
+        share = reliability * max(0, min(1, (35 - point["age"]) / 8))
+        blocks = metrics["bpg"]
+        projected = rate * metrics["mpg"]["median"] / 36
+        shift = share * (projected - blocks["median"])
+        metrics["bpg"] = {key: round(max(0.0, value + shift), 2) for key, value in blocks.items()}
+        shares.append(round(share, 4))
+    result["rim_protection"] = {"blocks_per_36": round(rate, 2), "shares": shares}
+    return result

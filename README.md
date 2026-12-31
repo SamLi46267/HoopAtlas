@@ -13,9 +13,9 @@
   </p>
 </div>
 
-![HoopAtlas Adaptive Ensemble showing Victor Wembanyama's ten-year scoring projection and What-If simulator](docs/screenshots/projection.jpg)
+![HoopAtlas showing Josh Giddey's ten-year scoring forecast and What-If Lab](docs/screenshots/median-projection.jpg)
 
-<p align="center"><em>Live application screenshot · Adaptive Ensemble forecast, not a guaranteed outcome.</em></p>
+<p align="center"><em>Josh Giddey · Five prior NBA seasons · 10.5 PPG, 6.8 RPG, 9.0 APG. His Impact of −0.141 ranks 106th of 212 current-season veterans with at least three prior seasons and 350 minutes (cohort median −0.134). Full local edition, Legacy Hybrid with a shooting-improvement scenario; not a guaranteed outcome.</em></p>
 
 ## Introduction
 
@@ -38,7 +38,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 | Workspace | What you can do |
 | --- | --- |
 | **Explorer** | Search players by name, season and position; sort box-score and efficiency statistics and filter to stable starters. |
-| **Projection** | Generate ten-year floor, median and ceiling estimates; overlay historical career comps; experiment with six What-If skill sliders. |
+| **Projection** | Generate ten-year floor, median and ceiling estimates; overlay historical career comps; experiment with seven What-If Lab skill sliders, including blocks independently of steals. |
 | **Compare Arena** | Compare up to three players with side-by-side statistical profiles, projected trajectories, Playstyle DNA and career-tier odds. |
 | **Custom Prospect** | Enter a high-school, NCAA or international prospect's physical measurements and production; translate the profile into NBA development estimates. |
 | **100-Q Playbook** | Study animated 10-player tactical scenarios, rank decisions, answer scale and choice questions, match your style to NBA players and export a 1200 × 675 PNG scouting card. |
@@ -47,7 +47,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 ### Designed for long scouting sessions
 
 - English / 中文 language toggle, Dark War-Room and Soft Slate appearance modes, and comfortable or compact density.
-- Keyboard-friendly quick search (`Ctrl+K` / `Cmd+K`), responsive tables, loading skeletons, and optional explanations in Settings → Guide.
+- Keyboard-friendly quick search (`Ctrl+K` / `Cmd+K`), responsive tables, loading skeletons, and clickable circled question marks that reveal bilingual explanations beside the relevant controls. Settings → Guide also offers inline explanations.
 - Quiz focus mode, optional auto-advance, question navigation, saved answers, playback controls, draggable order rankings, and keyboard shortcuts for choices and navigation.
 
 ## Screenshots
@@ -70,13 +70,13 @@ Inspect both scoring efficiency and shot-location preference alongside recorded 
 
 Learn through branching ten-player SVG court animations. Preview different decisions, pause or replay a scenario, and rank read priorities.
 
-![Animated basketball playbook paused on a skip-pass route to O3 with ranked tactical answers](docs/screenshots/playbook.jpg)
+![Animated basketball playbook paused with ranked tactical answers](docs/screenshots/playbook.jpg)
 
 ## Getting Started
 
-[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 27 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, three What-If presets, four prospect presets, career replays and the 100-question quiz. Quiz scoring and matching run on your device.
+[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 27 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), four prospect presets, career replays and the 100-question quiz. Quiz scoring and matching run on your device.
 
-Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync. The original screenshots show the earlier ScoutLab branding.
+Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync.
 
 | Service | Local address |
 | --- | --- |
@@ -204,6 +204,16 @@ For Impact and PPG only, the higher of the NBA and rookie shares shifts the base
 
 **Peak** describes the best median Impact season over the next ten years. The existing five-year outcome classifier and quiz starter pool remain separate. What-If holds the observed tier fixed. Standalone components, survival and Custom Prospect keep their original predictions.
 
+### Elite rim protection and What-If Lab
+
+Legacy Hybrid and Adaptive Ensemble now preserve demonstrated elite blocking rates for young NBA players. Eligibility requires age 26 or younger and at least three of the last four seasons (including the latest) with 500+ minutes, 2.8+ BPG and 3.4+ blocks per 36 minutes. The forecast blends toward the observed minutes-weighted block rate at projected playing time, with up to 95% weight that tapers after age 27. The BPG range shifts with the median; the intervals have not been independently recalibrated.
+
+In the installed snapshot, Victor Wembanyama recorded a weighted 4.12 blocks per 36 minutes. His next-season median rises from 2.07 to 3.83 BPG in Legacy and from 3.06 to 3.69 in Adaptive. The +1 BPG What-If preset selects the blocks chart automatically and projects 4.92 BPG next season in Legacy (4.69 in Adaptive). These are conditional estimates; historic records are not guaranteed, and aging or reduced minutes can still lower production.
+
+The full local Lab allows independent blocks and steals adjustments. The public edition includes the four precomputed presets. Observed eligibility stays fixed when applying scenarios. Existing historical replay benchmarks do not validate the new rim-protection rule.
+
+![Victor Wembanyama's connected historical, baseline and What-If blocks curves](docs/screenshots/projection.jpg)
+
 Open a rookie in Explorer, or check **Rookie seasons** in Compare, to project from first-year stats. The rookie preset compares Dybantsa, Durant and Edwards at their own debuts. These are retrospective scenarios using today's models and the radar still shows career DNA. For a test trained only on earlier outcomes, use **Model Lab → Career Replay**.
 
 ### Data and provenance
@@ -244,7 +254,7 @@ Models are refitted for the selected season and horizon, using training labels e
 
 The installed replay covers **339 player-cutoff cases (271 distinct players)**. Across all four cohorts and ten horizons, base Adaptive's pooled Impact MAE was 1.81732 vs. 2.17004 for no-change; PPG MAE was 3.67405 vs. 4.20702, and survival Brier score was 0.17295 vs. 0.42006. The PPG error was nearly tied with Ridge (3.67476).
 
-Choose **Adaptive · tier-adjusted** to compare the new rule against **Adaptive · base**. Both use the same cutoff forecasts. On 1,966 scored player-seasons the adjusted Impact MAE was 1.810 and PPG MAE was 3.657. Only two rookie cases qualified for R1, so this comparison cannot establish general accuracy for future superstars. The original base forecasts are shown below.
+Choose **Adaptive · tier-adjusted** to compare the tier rule against **Adaptive · base**. Both use the same cutoff forecasts. On 1,966 scored player-seasons the adjusted Impact MAE was 1.810 and PPG MAE was 3.657. Only two rookie cases qualified for R1, so this comparison cannot establish general accuracy for future superstars. The original base forecast metrics are shown below.
 
 | Durant cutoff | Next-season PPG: predicted / actual | 10-year Adaptive PPG MAE | No-change MAE | Age-curve MAE |
 | --- | ---: | ---: | ---: | ---: |
@@ -275,7 +285,7 @@ Regular Live Sync continues updating the original box score source; it does not 
 
 - HoopAtlas is a basketball analytics and educational research tool, not an official NBA scouting service. Forecast distributions are estimates, not promises about future careers.
 - Historical observations and tracking data are uneven across eras. Missing or unverified attributes are not silently presented as measured facts.
-- Third-party datasets and player photography remain subject to their respective source terms and rights. The captured previews show the local application at a fixed point in time.
+- Third-party datasets and player photography remain subject to their respective source terms and rights. The captured previews show the full local and Pages editions at a fixed point in time.
 - The Pages edition uses selected outputs, not hosted Python inference. The database, trained model files and downloaded portraits are excluded. Shot and tracking summaries are derived from [SportsDataverse / NBA.com](https://github.com/sportsdataverse/sportsdataverse-data) (CC BY 4.0); box-score inputs include ESPN. See the data scripts for provenance.
 
 ### Rebuild the Pages edition

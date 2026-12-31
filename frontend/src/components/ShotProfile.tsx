@@ -1,3 +1,4 @@
+import { Explanation } from './InfoTip';
 import { useState } from 'react';
 import { Crosshair } from 'lucide-react';
 import type { Profile, ProjectionResponse } from '../types';
@@ -132,10 +133,14 @@ export function ShotProfile({ projection, compact = false }: { projection: Proje
         <h3 className="text-white text-sm font-bold flex items-center gap-2">
           <Crosshair className="w-4 h-4 text-amber-400" />{t('Scoring profile & movement', '得分习惯与跑动')}
         </h3>
-        <select className="model-select" aria-label={t('Profile season', '球探数据赛季')} value={selected}
+        <select className="model-select ml-auto" aria-label={t('Profile season', '球探数据赛季')} value={selected}
           onChange={(event) => setSelected(Number(event.target.value))}>
           {projection.profiles?.slice().reverse().map(({ season: year }) => <option key={year} value={year}>{season(year)}</option>)}
         </select>
+        <Explanation label={t('Tracking data', '追踪数据')} className="block text-xs text-slate-400 leading-relaxed">
+        {t('— means unavailable. Movement and activity describe workload, not willingness or stamina. No verified acceleration or pump-fake counts. Season selection changes this profile only.',
+        '— 表示无可靠数据。跑动与活动反映负荷，不能衡量意愿或体能。暂无可靠的加速度或假投次数。赛季切换仅影响本档案。')}
+        </Explanation>
       </div>
       <div className="flex flex-wrap gap-2 text-xs text-slate-300">
         <span>{t(`${stats.gp} games`, `${stats.gp} 场`)}</span>
@@ -147,10 +152,6 @@ export function ShotProfile({ projection, compact = false }: { projection: Proje
       <div key={selected} className="profile-in space-y-4">
         <Court stats={stats} />
         <Indicators stats={stats} />
-        <p className="inline-explanation text-xs text-slate-400 leading-relaxed">
-          {t('— means unavailable. Movement and activity describe workload, not willingness or stamina. No verified acceleration or pump-fake counts. Season selection changes this profile only.',
-            '— 表示无可靠数据。跑动与活动反映负荷，不能衡量意愿或体能。暂无可靠的加速度或假投次数。赛季切换仅影响本档案。')}
-        </p>
         {projection.left_censored && <p className="text-xs text-amber-300">{t('Pre-1990 career history excluded.', '不含 1990 年前的生涯记录。')}</p>}
         {stats.note && <a className="block text-xs text-cyan-300 underline underline-offset-4" href={stats.note.url} target="_blank" rel="noreferrer">
           {stats.note.date} · {t(stats.note.en, stats.note.zh)} {t('Interview only · not scored', '仅为采访记录 · 不计分')}

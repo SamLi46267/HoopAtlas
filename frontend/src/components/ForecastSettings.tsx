@@ -1,3 +1,4 @@
+import { Explanation } from './InfoTip';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useLang } from '../i18n/LanguageContext';
 import type { ComponentModel, Contribution, ForecastModel, ProjectionResponse } from '../types';
@@ -85,12 +86,14 @@ export function ModelMix({ projection, metric }: { projection: ProjectionRespons
   const { t } = useLang();
   const [offset, setOffset] = useState(0);
   const [survival, setSurvival] = useState(false);
+  const rim = metric === 'bpg' ? projection.rim_protection : undefined;
   const data = projection.contributions?.[offset]?.[survival ? 'survival' : metric];
   if (!data && projection.forecast_model === 'legacy' && projection.nba_tier) {
     const mix = projection.model_blend;
     return (
       <details className="rounded-xl bg-slate-950/35 border border-slate-700/60 px-3 py-2.5 text-xs">
         <summary className="cursor-pointer font-semibold text-slate-200">{t('Model weights', '模型权重')}</summary>
+        {rim && <p className="mt-2 text-cyan-300">{t('Year 1 · Own blocks per 36 × projected minutes ÷ 36', '第 1 年 · 每 36 分钟盖帽 × 预计出场时间 ÷ 36')} · {rim.blocks_per_36.toFixed(2)} BLK/36 · {(rim.shares[0] * 100).toFixed(1)}%</p>}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 tabular-nums text-slate-300">
           <span>{t('Year 1 · Impact & PPG', '第 1 年 · 影响力与得分')}</span>
           <span>{t('ML ensemble', '机器学习集成')} <b>{(mix.ml_weight * 100).toFixed(1)}%</b></span>
@@ -114,15 +117,19 @@ export function ModelMix({ projection, metric }: { projection: ProjectionRespons
         <label className="flex gap-1.5 items-center"><input type="checkbox" checked={survival}
           onChange={(event) => setSurvival(event.target.checked)} />{t('Survival instead of selected metric', '查看留存率权重')}</label>
       </div>
+      {rim && !survival && (
+        <p className="mb-2 text-cyan-300">{t('Own block rate × projected minutes', '个人盖帽率 × 预计出场时间')} · {rim.blocks_per_36.toFixed(2)} BLK/36 · {(rim.shares[offset] * 100).toFixed(1)}%
+          {' · '}{t('Remaining model mix below', '下方为剩余部分的模型配比')}</p>
+      )}
       <Weights data={data} />
       {projection.forecast_model === 'adaptive' && projection.nba_tier && !survival && ['impact_score', 'ppg'].includes(metric) && (
         <p className="mt-2 tabular-nums text-emerald-300">{t('Tier adjustment toward age curve', '分级调整：向年龄曲线靠拢')} · {((projection.nba_tier.development_weight ?? 0) * 100).toFixed(1)}%</p>
       )}
-      <p className="inline-explanation mt-2 text-slate-400 leading-relaxed">
+      <Explanation label={t('Calibration', '校准样本')} className="block mt-2 text-slate-400 leading-relaxed">
         {t('Bands use the 10th and 90th percentiles of holdout errors. Stats assume at least 10 games; survival is the chance of reaching that mark. All research modes share HoopAtlas Omni’s five-year tier estimates.',
           '区间取样本外误差的第 10 和 90 百分位。统计值以至少出场 10 次为条件，留存率为达到该门槛的概率。实验模型共用 HoopAtlas Omni 五年巅峰等级估计。')}
         {projection.forecast_model === 'comps' && t(' When fewer than four peers qualify, HoopAtlas Omni fills in.', ' 有效相似球员不足四名时使用 HoopAtlas Omni。')}
-      </p>
+      </Explanation>
     </details>
   );
 }

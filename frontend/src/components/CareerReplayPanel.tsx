@@ -1,3 +1,4 @@
+import { Explanation } from './InfoTip';
 import { useEffect, useState } from 'react';
 import { History, Target } from 'lucide-react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -78,9 +79,13 @@ export function CareerReplayPanel() {
         <div>
           <div className="section-label flex items-center gap-2"><History size={14} className="text-cyan-300" />{t('Historical replay · Out-of-time test', '历史重演 · 时间外检验')}</div>
           <h2 className="text-xl font-black text-white mt-1">{t('Career Replay', '职业生涯重演')}</h2>
-          <p className="inline-explanation text-xs text-slate-400 mt-1">{t('Forecast the career before seeing what happened next.', '在揭晓未来之前预测职业生涯发展。')}</p>
+          <Explanation label={t('Career Replay', '职业生涯重演')} className="block text-xs text-slate-400 mt-1">{t('Forecast the career before seeing what happened next.', '在揭晓未来之前预测职业生涯发展。')}</Explanation>
         </div>
-        <span className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">{t('10-year reveal', '十年实绩揭晓')}</span>
+        <span className="ml-auto rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">{t('10-year reveal', '十年实绩揭晓')}</span>
+        {catalog && <Explanation label={t('Replay eligibility', '重演条件')} className="block text-xs text-slate-400 leading-relaxed">{t(
+        `All eligible first- and second-year cases in the selected cohort (at least ${catalog.min_games} games and ${catalog.min_minutes} minutes). Each model and its calibration use only outcomes available by that cutoff; the historical archive was assembled later. Legacy Hybrid is not replayed because its installed weights use later seasons.`,
+        `包含该届所有符合条件的第一、二年球员（至少 ${catalog.min_games} 场、${catalog.min_minutes} 分钟）。模型及校准仅使用截止赛季已知的结果；历史档案为事后整理。经典混合模型的现有权重含后续赛季，因此不参与重演。`
+        )}</Explanation>}
       </header>
       {catalogFailed ? <p role="status" className="text-sm text-amber-300">{t('Career replays are not installed yet.', '尚未安装职业生涯重演。')}</p>
         : !catalog ? <SkeletonLoader label={t('Loading replay cases…', '正在加载重演案例…')} />
@@ -117,10 +122,6 @@ export function CareerReplayPanel() {
           {caseFailed ? <p role="status" className="text-sm text-amber-300">{t('This replay could not be loaded. Choose another case.', '无法加载此案例，请选择其他案例。')}</p>
             : ready ? <ReplayResults replay={replay} targets={catalog.targets} model={model} metric={metric} selectModel={setModel} />
             : <SkeletonLoader label={t('Loading historical forecast…', '正在加载历史预测…')} />}
-          <p className="inline-explanation text-xs text-slate-400 leading-relaxed">{t(
-            `All eligible first- and second-year cases in the selected cohort (at least ${catalog.min_games} games and ${catalog.min_minutes} minutes). Each model and its calibration use only outcomes available by that cutoff; the historical archive was assembled later. Legacy Hybrid is not replayed because its installed weights use later seasons.`,
-            `包含该届所有符合条件的第一、二年球员（至少 ${catalog.min_games} 场、${catalog.min_minutes} 分钟）。模型及校准仅使用截止赛季已知的结果；历史档案为事后整理。经典混合模型的现有权重含后续赛季，因此不参与重演。`
-          )}</p>
         </>}
     </section>
   );
@@ -136,7 +137,6 @@ function ReplayResults({ replay, targets, model, metric, selectModel }: { replay
     ? percent(value) : value.toFixed(metric === 'spg' || metric === 'bpg' ? 2 : 1);
   const errorText = (value: number) => survival ? value.toFixed(3) : metric === 'ts_pct'
     ? `${(value * 100).toFixed(1)} ${t('pp', '个百分点')}` : value.toFixed(2);
-  const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const chart = [{
     year: replay.origin, age: replay.age, actual: base, median: base,
     range: !survival && model !== 'persistence' ? [base, base] : null,
@@ -198,22 +198,22 @@ function ReplayResults({ replay, targets, model, metric, selectModel }: { replay
         <div className="stat-card rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-3">
           <div className="text-xs text-slate-400">{t('Player', '球员')} · {errorLabel} · {observed.length}/10</div>
           <div className="text-xl font-black text-cyan-300 mt-1">{observed.length ? errorText(score) : '—'}</div>
-          <div className="inline-explanation text-[11px] text-slate-400">{observed.length}/10 {t('scored seasons', '个有效赛季')}</div>
+          <Explanation label={t('Scored seasons', '有效赛季')} className="block text-[11px] text-slate-400">{observed.length}/10 {t('scored seasons', '个有效赛季')}</Explanation>
         </div>
         <div className="stat-card rounded-xl border border-slate-700/70 bg-slate-950/35 p-3">
           <div className="text-xs text-slate-400">{t('No-change baseline', '保持不变基线')}</div>
           <div className="text-xl font-black text-slate-100 mt-1">{observed.length ? errorText(naive) : '—'}</div>
-          <div className="inline-explanation text-[11px] text-slate-400">{t('Lower is better', '越低越好')}</div>
+          <Explanation label={t('No-change baseline', '保持不变基线')} className="block text-[11px] text-slate-400">{t('Lower is better', '越低越好')}</Explanation>
         </div>
         <div className="stat-card rounded-xl border border-amber-400/20 bg-amber-400/5 p-3">
           <div className="text-xs text-slate-400">{hasBand ? `80% · ${coverageLabel}` : t('NBA seasons with 10+ games', '出战至少 10 场的赛季')}</div>
           <div className="text-xl font-black text-amber-300 mt-1">{hasBand ? observed.length ? percent(inBand / observed.length) : '—' : `${future.filter((row) => row.actualSurvival === 1).length}/10`}</div>
-          <div className="inline-explanation text-[11px] text-slate-400">{hasBand ? t('Nominal 80% range', '名义 80% 区间') : t('Observed, not predicted', '真实结果，非预测')}</div>
+          <Explanation label={t('Forecast coverage', '预测覆盖率')} className="block text-[11px] text-slate-400">{hasBand ? t('Nominal 80% range', '名义 80% 区间') : t('Observed, not predicted', '真实结果，非预测')}</Explanation>
         </div>
         <div className="stat-card rounded-xl border border-slate-700/70 bg-slate-950/35 p-3">
           <div className="text-xs text-slate-400">{t('Cohort', '同期球员')} · {errorLabel} · n={replay.sample}</div>
           <div className={`text-xl font-black mt-1 ${cohortError(model) < cohortError('persistence') ? 'text-emerald-300' : 'text-slate-100'}`}>{errorText(cohortError(model))}</div>
-          <div className="inline-explanation text-[11px] text-slate-400">{replay.sample} {t('players', '名球员')} · {t('Baseline', '基线')} {errorText(cohortError('persistence'))}</div>
+          <Explanation label={t('Cohort', '同期球员')} className="block text-[11px] text-slate-400">{replay.sample} {t('players', '名球员')} · {t('Baseline', '基线')} {errorText(cohortError('persistence'))}</Explanation>
         </div>
       </div>
       <div className="rounded-xl border border-slate-800 bg-slate-950/30 p-3">
@@ -222,6 +222,8 @@ function ReplayResults({ replay, targets, model, metric, selectModel }: { replay
           <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-amber-400" />{labels[model]}</span>
           {hasBand && <span className="flex items-center gap-1.5"><span className="w-4 h-2 rounded-sm bg-amber-400/25 border border-amber-400/70" />{t('Forecast range', '预测区间')}</span>}
           <span className="ml-auto flex items-center gap-1.5 text-slate-400"><Target size={12} />{t('All inputs through', '数据截止于')} {season(replay.origin)}</span>
+          <Explanation label={t('Missing seasons', '缺失赛季')} className="block text-xs text-slate-400 mt-2">{t('Missing actual points indicate fewer than 10 NBA games, not zero production. Survival is evaluated separately each year; long-term departures are not assumed to be irreversible.',
+          '缺失的实际数值表示该赛季 NBA 出战不足 10 场，并非表现为零。留存率每年单独评估，不假设离开联盟后不能回归。')}</Explanation>
         </div>
         <div className="w-full h-[300px]" role="region" aria-label={t('Actual versus historical forecast chart', '实际值与历史预测对比图')}>
           <ResponsiveContainer width="100%" height="100%">
@@ -233,8 +235,8 @@ function ReplayResults({ replay, targets, model, metric, selectModel }: { replay
                 tick={{ fontSize: 11, fill: 'var(--lab-chart-axis)' }} stroke="var(--lab-chart-grid)" />
               <ReferenceLine x={replay.origin} stroke="var(--lab-chart-axis)" strokeDasharray="3 4" />
               {hasBand && <Area type="linear" dataKey="range" stroke="#f59e0b" strokeOpacity={0.4} fill="#f59e0b" fillOpacity={0.15} isAnimationActive={false} />}
-              <Line type="linear" dataKey="median" stroke="#fbbf24" strokeWidth={2.7} strokeDasharray="6 4" dot={{ r: 3 }} isAnimationActive={animate} animationDuration={480} />
-              <Line type="linear" dataKey="actual" stroke="#22d3ee" strokeWidth={2.9} dot={{ r: 3.5 }} isAnimationActive={animate} animationDuration={500} />
+              <Line type="linear" dataKey="median" stroke="#fbbf24" strokeWidth={2.7} strokeDasharray="6 4" dot={{ r: 3 }} isAnimationActive={false} />
+              <Line type="linear" dataKey="actual" stroke="#22d3ee" strokeWidth={2.9} dot={{ r: 3.5 }} isAnimationActive={false} />
               <Tooltip content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload as typeof chart[number];
@@ -253,8 +255,6 @@ function ReplayResults({ replay, targets, model, metric, selectModel }: { replay
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <p className="inline-explanation text-xs text-slate-400 mt-2">{t('Missing actual points indicate fewer than 10 NBA games, not zero production. Survival is evaluated separately each year; long-term departures are not assumed to be irreversible.',
-          '缺失的实际数值表示该赛季 NBA 出战不足 10 场，并非表现为零。留存率每年单独评估，不假设离开联盟后不能回归。')}</p>
       </div>
       <details className="rounded-xl border border-slate-800 px-3 py-2.5 text-xs text-slate-300">
         <summary className="cursor-pointer font-semibold">

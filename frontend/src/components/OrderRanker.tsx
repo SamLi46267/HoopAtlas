@@ -1,3 +1,4 @@
+import { Explanation } from './InfoTip';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, RotateCcw } from 'lucide-react';
 import type { QuizOption } from '../types';
@@ -54,13 +55,13 @@ export function OrderRanker({ options, value, onChange, onHoverOption }: OrderRa
 
   return (
     <div className="space-y-3">
-      <div className={`flex items-center justify-between text-xs text-slate-400 ${value.length ? '' : 'inline-explanation'}`}>
-        <span className="inline-explanation">
+      <div className="flex items-center justify-between text-xs text-slate-400">
+        <Explanation label={t('Ranking options', '选项排序')}>
           {t(
-            'Click options in order (#1 → #4) or drag ranked cards to reorder. Hover plays the branch live on court.',
-            '按顺序点击选项（第1 → 第4）或直接拖拽调整顺序。悬停选项即可在战术板上实时演示该路线。'
+            'Click options in order (#1 → #4) or drag ranked cards to reorder. Hover to preview a branch while the court is playing.',
+            '按顺序点击选项（第1 → 第4）或直接拖拽调整顺序。战术板播放时，悬停选项可预览路线。'
           )}
-        </span>
+        </Explanation>
         {value.length > 0 && (
           <button
             onClick={() => onChange([])}

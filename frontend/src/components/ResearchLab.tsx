@@ -1,3 +1,4 @@
+import { Explanation } from './InfoTip';
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useLang } from '../i18n/LanguageContext';
@@ -47,13 +48,13 @@ export function ResearchLab() {
         <div>
           <div className="section-label">{t('Experimental · 10 horizons', '实验模型 · 10 个预测年限')}</div>
           <h2 className="font-black text-lg text-white">{labels.omnicourt} · {labels.adaptive}</h2>
+          <Explanation label={t('Forecast models', '预测模型')} className="block text-sm text-slate-300 leading-relaxed">
+          {t('HoopAtlas Omni adds shooting, play types, tracking and activity to the box score. Adaptive Ensemble learns weights from earlier seasons. The legacy model stays the default; methods below are refitted at each cutoff, not external services.',
+          'HoopAtlas Omni 在基础统计之外加入投篮、进攻方式、跑动与拼抢。自适应集成使用较早赛季学习权重。默认保留经典模型；下列方法在各截止点重新训练，不调用外部模型。')}
+          </Explanation>
         </div>
         <ModelPicker />
       </div>
-      <p className="inline-explanation text-sm text-slate-300 leading-relaxed">
-        {t('HoopAtlas Omni adds shooting, play types, tracking and activity to the box score. Adaptive Ensemble learns weights from earlier seasons. The legacy model stays the default; methods below are refitted at each cutoff, not external services.',
-          'HoopAtlas Omni 在基础统计之外加入投篮、进攻方式、跑动与拼抢。自适应集成使用较早赛季学习权重。默认保留经典模型；下列方法在各截止点重新训练，不调用外部模型。')}
-      </p>
       <div className="flex flex-wrap items-center gap-2">
         <select className="model-select" aria-label={t('Forecast target', '预测目标')} value={metric}
           onChange={(event) => setMetric(event.target.value)}>
@@ -64,6 +65,8 @@ export function ResearchLab() {
           {Object.keys(report.horizons).map((key) => <option value={key} key={key}>{t('Year ' + key, '第 ' + key + ' 年')}</option>)}
         </select>
         <span className="ml-auto text-xs text-slate-400">{caption} · {result.origin} → {report.training_end}</span>
+        <Explanation label={t('Error & survival', '误差与留存')} className="block text-xs text-slate-400">{t('Lower errors are better. Statistics are conditional on playing 10+ games. That threshold defines survival. Each horizon uses a different forecast origin but the same final test season.',
+        '误差越小越好。统计值以出战至少 10 场为条件，该门槛也用于定义留存。不同年限使用不同预测起点，最终测试赛季相同。')}</Explanation>
       </div>
       <TableScroll label={caption}>
         <table className="w-full min-w-[510px] text-xs tabular-nums text-right">
@@ -85,11 +88,10 @@ export function ResearchLab() {
           </tbody>
         </table>
       </TableScroll>
-      <p className="inline-explanation text-xs text-slate-400">{t('Lower errors are better. Statistics are conditional on playing 10+ games. That threshold defines survival. Each horizon uses a different forecast origin but the same final test season.',
-        '误差越小越好。统计值以出战至少 10 场为条件，该门槛也用于定义留存。不同年限使用不同预测起点，最终测试赛季相同。')}</p>
       <div className="rounded-xl p-4 border border-slate-800 bg-slate-950/40 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-bold text-white">{t('Base adaptive weights', '原始自适应权重')}</h3>
+          <Explanation label={t('Adaptive weights', '自适应权重')} className="block text-xs text-slate-400">{t('Sparse groups borrow pooled weights. Missing peer forecasts redistribute their share. Interview evidence has no numerical weight.', '样本稀少时使用合并权重。缺少相似球员预测时重新分配其权重。采访记录不参与数值评分。')}</Explanation>
           <select className="model-select" value={depth} aria-label={t('Input coverage', '数据覆盖')}
             onChange={(event) => setDepth(Number(event.target.value))}>
             {[t('Box score', '基础数据'), t('Shot zones', '分区数据'), t('Tracking', '追踪数据')].map((label, index) =>
@@ -98,7 +100,6 @@ export function ResearchLab() {
           <span className="ml-auto text-xs text-slate-400">{t('Fitted on origins', '拟合起点')} · {result.folds.join(' / ')}</span>
         </div>
         <Weights data={{ ...calibration, weights: weights as Record<typeof components[number], number> }} />
-        <p className="inline-explanation text-xs text-slate-400">{t('Sparse groups borrow pooled weights. Missing peer forecasts redistribute their share. Interview evidence has no numerical weight.', '样本稀少时使用合并权重。缺少相似球员预测时重新分配其权重。采访记录不参与数值评分。')}</p>
       </div>
       <details className="text-xs text-slate-300">
         <summary className="cursor-pointer font-semibold">{t('Coverage, limitations & feature checks', '数据覆盖、限制与特征检验')}</summary>
