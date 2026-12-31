@@ -1,7 +1,6 @@
 """Export the read-only GitHub Pages edition from a prepared local installation."""
 import json
 import sys
-from contextlib import closing
 from pathlib import Path
 
 from fastapi import Response
@@ -9,21 +8,10 @@ from fastapi import Response
 from api import main
 from api.schemas import CustomProspectRequest, WhatIfRequest
 from ml.nba_tiers import career_tier
+from ml.playstyle import starter_pool
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = json.loads((ROOT / "frontend/src/api/scenarios.json").read_text(encoding="utf8"))
-
-
-def starter_pool():
-    with closing(main.get_connection()) as conn:
-        return [dict(row) for row in conn.execute("""
-            SELECT player_id, full_name, position, pos_group, headshot_url, latest_team,
-                   latest_season, starter_seasons_hist, is_stable_starter, is_active_starter,
-                   prime_years, archetype_en, archetype_zh, pos_score, prime_ppg, prime_rpg,
-                   prime_apg, prime_spg, prime_bpg, prime_ts, """ + ",".join(main.DNA_DIMS) + """
-            FROM player_dna JOIN players USING(player_id)
-            WHERE is_active_starter = 1 OR is_stable_starter = 1
-        """)]
 
 
 def export(output):

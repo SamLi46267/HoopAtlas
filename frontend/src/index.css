@@ -194,6 +194,15 @@
 }
 .header-control:hover { background-color: var(--lab-raised); }
 .app-page { min-width: 0; animation: page-in 280ms var(--lab-spring); }
+.app-page[inert] {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  animation: none;
+}
 @keyframes page-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }

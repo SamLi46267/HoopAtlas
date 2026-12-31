@@ -38,10 +38,10 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 | Workspace | What you can do |
 | --- | --- |
 | **Explorer** | Search players by name, season and position; sort box-score and efficiency statistics and filter to stable starters. |
-| **Projection** | Generate ten-year floor, median and ceiling estimates; overlay historical career comps; experiment with seven What-If Lab skill sliders, including blocks independently of steals. |
+| **Projection** | Generate ten-year floor, median and ceiling estimates; overlay historical career comps; inspect an individual player's 10D Playstyle DNA radar; experiment with seven What-If Lab skill sliders, including blocks independently of steals. |
 | **Compare Arena** | Compare up to three players with side-by-side statistical profiles, projected trajectories, Playstyle DNA and career-tier odds. |
 | **Custom Prospect** | Enter a high-school, NCAA or international prospect's physical measurements and production; translate the profile into NBA development estimates. |
-| **100-Q Playbook** | Study animated 10-player tactical scenarios, rank decisions, answer scale and choice questions, match your style to NBA players and export a 1200 × 675 PNG scouting card. |
+| **100-Q Playbook** | Study animated 10-player tactical scenarios, rank decisions, answer scale and choice questions, match your style to NBA players from the 1990s onward and export a 1200 × 675 PNG scouting card. |
 | **Model Lab** | Inspect model weights, out-of-time benchmarks, feature importance and historical career replays; refresh the current-season box-score data. |
 
 ### Designed for long scouting sessions

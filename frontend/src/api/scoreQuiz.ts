@@ -2,7 +2,7 @@ import type { QuizDataResponse, QuizEvaluateResponse, QuizOption, StarterMatch }
 
 type Starter = Pick<StarterMatch, 'player_id' | 'full_name' | 'position' | 'pos_group' | 'headshot_url'
   | 'latest_team' | 'starter_seasons_hist' | 'is_stable_starter' | 'is_active_starter' | 'prime_years'
-  | 'archetype_en' | 'archetype_zh'> & Record<string, number>;
+  | 'archetype_en' | 'archetype_zh'> & Record<string, number> & { quiz_era?: '1990s' };
 type Starters = { pool: Starter[]; labels: QuizEvaluateResponse['dim_labels'] };
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const mean = (values: number[]) => sum(values) / values.length;
@@ -150,6 +150,8 @@ export function scoreQuiz(data: QuizDataResponse, { pool, labels }: Starters,
   const candidates = pool.filter(row => {
     if (era === 'active') return row.is_active_starter;
     if (!row.is_stable_starter) return false;
+    if (row.quiz_era === '1990s') return era === 'all' || era === '1990s';
+    if (era === '1990s') return false;
     const year = Number(row.prime_years?.slice(0, 4)) + 1 || row.latest_season;
     return era === 'all' || (era === '2000s' && year >= 2000 && year < 2010)
       || (era === '2010s' && year >= 2010 && year < 2020) || (era === '2020s' && year >= 2020);
@@ -166,7 +168,12 @@ export function scoreQuiz(data: QuizDataResponse, { pool, labels }: Starters,
     return { row, score };
   }).sort((left, right) => right.score - left.score);
 
-  const matches = ranked.slice(0, 3).map(({ row, score }, index) => {
+  const seen = new Set<string>();
+  const matches = ranked.filter(({ row }) => {
+    if (seen.has(row.player_id)) return false;
+    seen.add(row.player_id);
+    return true;
+  }).slice(0, 3).map(({ row, score }, index) => {
     const traits = dims.map((dim, offset) => {
       const difference = Math.abs(user[offset] - row[dim]);
       return { difference, proximity: difference - 0.075 * (user[offset] + row[dim]),
@@ -187,7 +194,7 @@ export function scoreQuiz(data: QuizDataResponse, { pool, labels }: Starters,
   const [archetype_en, archetype_zh, description_en, description_zh] = archetype(user.map(round));
   return {
     answered_count: answered, total_questions: data.questions.length, era_filter: era,
-    pool_size: candidates.length, user_pos_score: round(position), dim_labels: labels,
+    pool_size: seen.size, user_pos_score: round(position), dim_labels: labels,
     user_dna: Object.fromEntries(dims.map((dim, index) => [dim, round(user[index])])),
     archetype_en, archetype_zh, description_en, description_zh, top_matches: matches,
   };

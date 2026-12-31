@@ -39,6 +39,7 @@ interface PlaystyleQuizPageProps {
   onSelectPlayer: (playerId: string) => void;
   focusMode: boolean;
   onFocusModeChange: (focused: boolean) => void;
+  active: boolean;
   shortcutsEnabled: boolean;
 }
 
@@ -59,7 +60,7 @@ function isAnswered(question: QuizQuestion, answer: unknown) {
   return answer !== undefined && answer !== null && answer !== '';
 }
 
-export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange, shortcutsEnabled }: PlaystyleQuizPageProps) {
+export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange, active, shortcutsEnabled }: PlaystyleQuizPageProps) {
   const { t } = useLang();
   const [quizData, setQuizData] = useState<QuizDataResponse | null>(null);
   const [quizMode, setQuizMode] = useState<'full' | 'express'>('full');
@@ -240,6 +241,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
 
           <div className="flex flex-wrap gap-2">
             <select
+              aria-label={t('Comparison era', '比较年代')}
               value={eraFilter}
               onChange={(e) => {
                 setEraFilter(e.target.value);
@@ -247,11 +249,12 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
               }}
               className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-white cursor-pointer"
             >
-              <option value="all">{t('All Stable Starters (2000–27)', '全部稳定首发 (2000–27)')}</option>
+              <option value="all">{t('All Stable Starters (1990–27)', '全部稳定首发 (1990–27)')}</option>
               <option value="active">{t('Active Starters (2026–27)', '现役稳定首发 (2026–27)')}</option>
               <option value="2020s">{t('2020s Starters', '2020年代首发')}</option>
               <option value="2010s">{t('2010s Starters', '2010年代首发')}</option>
               <option value="2000s">{t('2000s Starters', '2000年代首发')}</option>
+              <option value="1990s">{t('1990s Starters', '1990年代首发')}</option>
             </select>
             <ShareCardExport result={result} />
             <button
@@ -263,6 +266,9 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
           </div>
         </div>
 
+        {!result.top_matches.length && <div className="rounded-xl border border-slate-800 bg-[#0c1322] p-5 text-sm text-slate-400">
+          {t('No eligible comparisons in this era. Choose another era.', '该年代暂无符合条件的对比球员，请选择其他年代。')}
+        </div>}
         {/* Top 3 Stable NBA Starter Matches Podium */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {result.top_matches.map((m) => (
@@ -324,6 +330,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
         </div>
 
         {/* 10D Radar Overlay */}
+        {result.top_matches.length > 0 && (
         <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-5">
           <h3 className="text-sm font-bold text-white mb-2">
             {t(
@@ -352,7 +359,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
               </RadarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </div>)}
       </div>
     );
   }
@@ -562,7 +569,7 @@ export function PlaystyleQuizPage({ onSelectPlayer, focusMode, onFocusModeChange
         {/* Animated 10-Player Playbook Court */}
         {q.playbook && (
           <PlaybookCourt key={q.id} questionId={q.id} playbook={q.playbook} highlightOption={hoverOpt}
-            playing={courtPlaying} setPlaying={setCourtPlaying}
+            playing={courtPlaying} setPlaying={setCourtPlaying} active={active}
             shortcutsEnabled={shortcutsEnabled && !navigatorOpen && !evaluating} />
         )}
 

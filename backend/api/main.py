@@ -368,7 +368,7 @@ def get_quiz_questions(response: Response):
 
 @app.post("/api/quiz/evaluate")
 def evaluate_quiz(req: QuizEvaluateRequest):
-    if req.era_filter not in ("all", "active", "2000s", "2010s", "2020s"):
+    if req.era_filter not in ("all", "active", "1990s", "2000s", "2010s", "2020s"):
         raise HTTPException(status_code=400, detail="Invalid era_filter")
     return evaluate_playstyle_quiz(req.answers, era_filter=req.era_filter)
 

@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 import sys
+from contextlib import closing
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -13,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from data.db import get_connection
+from data.db import DB_PATH, SCHEMA_PATH, get_connection
+from data.ingest import recompute_baselines_starters_and_dna
+from data.research import FIRST, RESEARCH
 
 QUESTIONS_PATH = ROOT / "data" / "questions_100.json"
 
@@ -47,6 +52,53 @@ DIM_LABELS = {
 RANK_DECAY = [1.00, 0.45, -0.25, -0.85]
 
 _QUESTIONS_CACHE: dict | None = None
+
+_STARTER_SQL = """
+    SELECT p.player_id, p.full_name, p.position, p.pos_group, p.headshot_url,
+           p.latest_team, p.latest_season, p.starter_seasons_hist,
+           p.is_stable_starter, p.is_active_starter, d.*
+    FROM player_dna d JOIN players p USING(player_id)
+"""
+
+
+@lru_cache(maxsize=1)
+def _historical_starters() -> list[dict]:
+    if not RESEARCH.is_file():
+        return []
+    with closing(sqlite3.connect(":memory:", uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.executescript(SCHEMA_PATH.read_text(encoding="utf8"))
+        conn.execute("ATTACH DATABASE ? AS archive", (RESEARCH.as_uri() + "?mode=ro",))
+        if not conn.execute("SELECT 1 FROM archive.sqlite_master WHERE type='table' AND name='player_seasons'").fetchone():
+            return []
+        conn.execute("ATTACH DATABASE ? AS legacy", (DB_PATH.as_uri() + "?mode=ro",))
+        fields = "player_id, full_name, position, pos_group, headshot_url, latest_team, latest_season"
+        conn.execute(f"""
+            INSERT INTO players ({fields})
+            SELECT {fields} FROM archive.players
+            UNION ALL
+            SELECT {fields} FROM legacy.players
+            WHERE player_id IN (SELECT player_id FROM archive.player_seasons)
+        """)
+        conn.execute("INSERT INTO player_seasons SELECT * FROM archive.player_seasons WHERE season BETWEEN ? AND 2000", (FIRST,))
+        conn.execute("UPDATE player_seasons SET double_doubles=COALESCE(double_doubles,0), triple_doubles=COALESCE(triple_doubles,0)")
+        conn.execute("""UPDATE players SET
+            latest_season=(SELECT max(s.season) FROM player_seasons s WHERE s.player_id=players.player_id),
+            latest_team=(SELECT s.team FROM player_seasons s WHERE s.player_id=players.player_id ORDER BY s.season DESC LIMIT 1)
+        """)
+        conn.commit()
+        conn.execute("DETACH DATABASE archive")
+        conn.execute("DETACH DATABASE legacy")
+        recompute_baselines_starters_and_dna(conn)
+        return [dict(row, quiz_era="1990s") for row in conn.execute(
+            _STARTER_SQL + " WHERE p.is_stable_starter=1")]
+
+
+def starter_pool(include_history: bool = True) -> list[dict]:
+    with closing(get_connection()) as conn:
+        rows = [dict(row) for row in conn.execute(
+            _STARTER_SQL + " WHERE p.is_stable_starter=1 OR p.is_active_starter=1")]
+    return rows + (_historical_starters() if include_history else [])
 
 
 def load_questions() -> dict:
@@ -274,34 +326,21 @@ def evaluate_playstyle_quiz(answers: Dict[str, Any], era_filter: str = "all") ->
 
     arch_en, arch_zh, desc_en, desc_zh = _assign_user_archetype(user_dna)
 
-    # Query ONLY Stable NBA Starters from SQLite
-    conn = get_connection()
-    try:
-        if era_filter == "active":
-            sql = """
-                SELECT p.player_id, p.full_name, p.position, p.pos_group, p.headshot_url,
-                       p.latest_team, p.latest_season, p.starter_seasons_hist,
-                       p.is_stable_starter, p.is_active_starter, d.*
-                FROM player_dna d
-                JOIN players p ON p.player_id = d.player_id
-                WHERE p.is_active_starter = 1
-            """
-        else:
-            sql = """
-                SELECT p.player_id, p.full_name, p.position, p.pos_group, p.headshot_url,
-                       p.latest_team, p.latest_season, p.starter_seasons_hist,
-                       p.is_stable_starter, p.is_active_starter, d.*
-                FROM player_dna d
-                JOIN players p ON p.player_id = d.player_id
-                WHERE p.is_stable_starter = 1
-            """
-        rows = conn.execute(sql).fetchall()
-    finally:
-        conn.close()
-
-    # Optional decade filtering on stable starters
+    rows = starter_pool(include_history=era_filter in ("all", "1990s"))
     candidates = []
     for r in rows:
+        if era_filter == "active":
+            if r["is_active_starter"]:
+                candidates.append(r)
+            continue
+        if not r["is_stable_starter"]:
+            continue
+        if r.get("quiz_era") == "1990s":
+            if era_filter in ("all", "1990s"):
+                candidates.append(r)
+            continue
+        if era_filter == "1990s":
+            continue
         if era_filter in ("2000s", "2010s", "2020s"):
             py = str(r["prime_years"] or "")
             try:
@@ -315,9 +354,6 @@ def evaluate_playstyle_quiz(answers: Dict[str, Any], era_filter: str = "all") ->
             if era_filter == "2020s" and not (yr0 >= 2020):
                 continue
         candidates.append(r)
-
-    if not candidates:
-        candidates = list(rows)
 
     # Pure style-shape matching: z-standardized cosine similarity + magnitude alignment + position fit
     u_centered = user_vec - float(np.mean(user_vec))
@@ -403,7 +439,14 @@ def evaluate_playstyle_quiz(answers: Dict[str, Any], era_filter: str = "all") ->
         )
 
     scored.sort(key=lambda x: x["raw_score"], reverse=True)
-    top3 = scored[:3]
+    top3 = []
+    seen = set()
+    for item in scored:
+        if item["player_id"] not in seen:
+            seen.add(item["player_id"])
+            top3.append(item)
+        if len(top3) == 3:
+            break
     for i, item in enumerate(top3):
         item["rank"] = i + 1
         item.pop("raw_score", None)
@@ -412,7 +455,7 @@ def evaluate_playstyle_quiz(answers: Dict[str, Any], era_filter: str = "all") ->
         "answered_count": answered_count,
         "total_questions": len(questions),
         "era_filter": era_filter,
-        "pool_size": len(candidates),
+        "pool_size": len({r["player_id"] for r in candidates}),
         "user_pos_score": round(user_pos_score, 1),
         "archetype_en": arch_en,
         "archetype_zh": arch_zh,

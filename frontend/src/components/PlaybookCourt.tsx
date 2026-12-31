@@ -11,6 +11,7 @@ interface PlaybookCourtProps {
   playbook: PlaybookData;
   highlightOption?: string | null;
   shortcutsEnabled?: boolean;
+  active: boolean;
   playing: boolean;
   setPlaying: Dispatch<SetStateAction<boolean>>;
 }
@@ -21,7 +22,7 @@ interface PlaybookCourtProps {
  * React renders static court geometry once per question/option;
  * requestAnimationFrame mutates SVG transforms directly via refs (~95% less CPU, zero jank).
  */
-export function PlaybookCourt({ questionId, playbook, highlightOption = null, shortcutsEnabled = false, playing, setPlaying }: PlaybookCourtProps) {
+export function PlaybookCourt({ questionId, playbook, highlightOption = null, shortcutsEnabled = false, active, playing, setPlaying }: PlaybookCourtProps) {
   const { t } = useLang();
   const [speed, setSpeed] = useState<number>(1);
   const [hoveredPlayer, setHoveredPlayer] = useState<string | null>(null);
@@ -169,10 +170,10 @@ export function PlaybookCourt({ questionId, playbook, highlightOption = null, sh
       rafId = requestAnimationFrame(tick);
     };
     applyFrame(progressRef.current);
-    if (!playing) return;
+    if (!playing || !active) return;
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [playbook, playing]);
+  }, [playbook, playing, active]);
 
   const actions: Lane[] = playbook.actions.filter(action => !action.optionKey || action.type === 'zone');
   if (activeBranch) {

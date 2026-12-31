@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BarChart3, CheckCircle2, Layers, ShieldAlert, Sparkles } from 'lucide-react';
+import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { api } from '../api/client';
 import type { HistoricalComp, PlayerDetailResponse, ProjectionResponse } from '../types';
 import { useLang } from '../i18n/LanguageContext';
@@ -12,6 +13,7 @@ import { NbaTierBadge } from '../components/NbaTierBadge';
 import { InfoTip } from '../components/InfoTip';
 import { TableScroll } from '../components/TableScroll';
 import { SkeletonLoader } from '../components/SkeletonLoader';
+import { SeriesTooltip } from '../components/ChartTooltip';
 
 interface PlayerProjectionPageProps {
   playerId: string | null;
@@ -82,6 +84,11 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
   const p = detail.player;
   const latestSeason = detail.seasons.find((season) => season.season === proj.current_season);
   const historicalRookie = rookie && proj.current_season !== p.latest_season;
+  const dna = detail.dna;
+  const radarData = dna ? Object.entries(dna.scores).map(([key, score]) => ({
+    dimension: t(dna.dim_labels[key]?.en || key, dna.dim_labels[key]?.zh || key),
+    score,
+  })) : [];
 
   return (
     <div className="space-y-6">
@@ -164,6 +171,46 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer 
         onResult={setWhatIfProj}
         onMetricChange={setMetric}
       />
+      <section className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 sm:p-5 space-y-4" aria-label={t('10-Dimension Playstyle DNA', '10维球风 DNA')}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-amber-400" />
+            {t('10-Dimension Playstyle DNA', '10维球风 DNA')}
+          </h3>
+          {dna && <span className="text-xs font-semibold text-slate-400">
+            {t('Career prime', '生涯巅峰期')} · {dna.prime_years}
+          </span>}
+        </div>
+        {dna ? (
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5 items-center">
+            <div className="w-full min-w-0 h-[320px] sm:h-[380px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart data={radarData} outerRadius="62%">
+                  <PolarGrid stroke="var(--lab-chart-grid)" />
+                  <PolarAngleAxis dataKey="dimension" tick={{ fill: 'var(--lab-chart-axis)', fontSize: 10 }} />
+                  <PolarRadiusAxis angle={30} domain={[0, 100]} tickCount={5} tick={{ fill: 'var(--lab-chart-axis)', fontSize: 10 }} />
+                  <Radar name={p.full_name} dataKey="score" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.25} strokeWidth={2.5} dot={{ r: 3 }} animationDuration={450} />
+                  <Tooltip content={(props) => <SeriesTooltip {...props} />} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="space-y-2">
+              <div className="text-sm font-bold text-amber-300">{t(dna.archetype_en, dna.archetype_zh)}</div>
+              <dl className="space-y-1.5">
+                {radarData.map(({ dimension, score }) => (
+                  <div key={dimension} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center">
+                    <dt className="text-xs text-slate-300">{dimension}</dt>
+                    <dd className="text-xs font-bold text-amber-300 tabular-nums">{score.toFixed(1)}</dd>
+                    <div aria-hidden="true" className="col-span-2 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div className="h-full rounded-full bg-amber-500 transition-all duration-500" style={{ width: `${score}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        ) : <p className="text-sm text-slate-400">{t('No calibrated playstyle profile is available for this player.', '该球员暂无经过校准的球风档案。')}</p>}
+      </section>
       <ShotProfile projection={proj} />
 
       {/* Projection Drivers (Why this projection?) */}

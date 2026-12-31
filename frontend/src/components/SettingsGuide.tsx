@@ -14,6 +14,7 @@ const topics = [
     ['Career Replay lets you compare tier-adjusted and base Adaptive forecasts at the same cutoff. The benchmark table shows base weights. Adjusted bands blend existing ranges; they are not independently recalibrated.', '在职业生涯重演中可对比同一截止赛季的分级调整版与原始自适应模型。回测表显示原始权重。调整后区间融合已有区间，未经单独重新校准。'],
   ]],
   ['Projections & What-If', '预测与假设模拟', [
+    ['The single-player 10D radar uses box-score style percentiles from the player’s prime seasons, not future or rookie-only predictions. Each dimension is relative to its starter reference pool.', '单球员10维雷达图使用其巅峰赛季的基础统计球风百分位，并非未来预测或仅新秀赛季的数据。每项指标相对于其首发参考群体。'],
     ['The 10-year chart distinguishes actual results, projected median and the 10th–90th percentile range (floor to ceiling). Hover the chart for season, age, range and survival. Survival means playing at least 10 NBA games in that season; projected stats assume that threshold is reached.', '十年图表区分实际结果、预测中位数与第 10 至 90 百分位区间（下限至上限）。悬停图表可查看赛季、年龄、区间与留存率。留存指该赛季至少出战 10 场 NBA 比赛；预测数据以达到该门槛为条件。'],
     ['Legacy Hybrid blends machine learning and historical comparisons; the blend is player-specific. Choose a forecast model in Settings; it applies to Projection, What-If, Compare and Prospect. Historical scenarios are not as-of forecasts; use Career Replay for that.', '经典混合模型融合机器学习与历史相似球员，权重因球员而异。在设置中选择预测模型，将应用于发展预测、假设模拟、对比与新秀评估。历史情景模拟并非当年实时预测；如需历史回测，请使用职业生涯重演。'],
     ['For young rim protectors with at least three elite seasons in the last four, Legacy and Adaptive blend the original BPG estimate with blocks per 36 minutes × projected minutes ÷ 36. The latest season must qualify. The weight declines after age 27. This is a heuristic; the shifted range is not recalibrated.', '对于近四季中至少三季达到精英盖帽水平（含最近一季）的年轻护框手，经典与自适应模型将原始预测与每 36 分钟盖帽数 × 预计上场时间 ÷ 36 加权。27 岁后权重递减。这是经验规则，调整后的区间未经重新校准。'],
@@ -27,6 +28,7 @@ const topics = [
   ]],
   ['Playbook quiz & shortcuts', '战术板测试与快捷键', [
     ['No NBA trivia is required. The full quiz has 100 questions, including 24 animated ten-player plays. Choose or rank your priorities to match three stable NBA starters; Express mode has 30 questions.', '无需 NBA 知识。完整测试包含 100 题，其中有 24 套动态十人战术。选择或排列你的场上优先级，匹配三位稳定 NBA 首发；精简模式为 30 题。'],
+    ['Choose 1990s to match players using their 1990–91 through 1999–00 seasons. Their style scores use the same calculation, calibrated against starters from that era. All eras includes these profiles and shows each player at most once.', '选择1990年代可依据1990–91至1999–00赛季匹配球员。球风分数使用相同计算方式，并以该年代的首发球员校准。全部年代包含这些档案，每名球员最多出现一次。'],
     ['Use 1–5 to rate, A–D to choose, ← / → to navigate, and Space to play or pause. The question navigator jumps to skipped questions. Focus mode hides the surrounding chrome; Auto-Advance moves on after a choice or rating.', '使用 1–5 评分、A–D 选择、← / → 切换题目、空格播放或暂停。题目导航可跳转至未答题目；专注模式隐藏外围界面，自动前进在单选或评分后切换题目。'],
     ['Click options in priority order or drag ranked cards to reorder them. Up/down controls also rearrange the ranking. Hover or focus an option to preview a branch. Small chevrons indicate player movement direction. Pausing stays in effect until you play again.', '按优先级点击选项，或拖动已排序卡片调整顺序；也可使用上下按钮排序。悬停或聚焦选项可预览分支路线，小箭头指示球员移动方向。暂停状态将保持，直到再次播放。'],
   ]],

@@ -1,5 +1,5 @@
 import scenarios from './api/scenarios.json';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LanguageProvider, useLang } from './i18n/LanguageContext';
 import { Layout, type NavTab } from './components/Layout';
 import { QuickSearchModal } from './components/QuickSearchModal';
@@ -30,11 +30,25 @@ function PageLoader() {
 function AppInner() {
   const { t } = useLang();
   const [activeTab, setActiveTab] = useState<NavTab>('explorer');
+  const [visitedTabs, setVisitedTabs] = useState<NavTab[]>(['explorer']);
+  const scrollPositions = useRef<Partial<Record<NavTab, number>>>({});
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>('5142718');
   const [rookie, setRookie] = useState(false);
   const [summary, setSummary] = useState<SummaryStats | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quizFocus, setQuizFocus] = useState(false);
+  const focusMode = activeTab === 'quiz' && quizFocus;
+
+  const navigate = (tab: NavTab) => {
+    if (tab === activeTab) return;
+    scrollPositions.current[activeTab] = window.scrollY;
+    setVisitedTabs((previous) => previous.includes(tab) ? previous : [...previous, tab]);
+    setActiveTab(tab);
+  };
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: scrollPositions.current[activeTab] ?? 0, behavior: 'instant' });
+  }, [activeTab]);
 
   const loadSummary = () => {
     api.getSummary().then(setSummary).catch(console.error);
@@ -64,20 +78,32 @@ function AppInner() {
     }
     setSelectedPlayerId(playerId);
     setRookie(rookieSeason);
-    setActiveTab('projection');
-    setQuizFocus(false);
-    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    scrollPositions.current.projection = 0;
+    navigate('projection');
+    if (activeTab === 'projection') window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const pages = {
+    explorer: <ExplorerPage onSelectPlayer={handleSelectPlayer} summary={summary} />,
+    projection: <PlayerProjectionPage playerId={selectedPlayerId} rookie={rookie}
+      onBack={() => navigate('explorer')} onSelectPlayer={handleSelectPlayer} />,
+    compare: <ComparePage onSelectPlayer={handleSelectPlayer} />,
+    prospect: <CustomProspectPage summary={summary} onSelectPlayer={handleSelectPlayer} />,
+    quiz: <PlaystyleQuizPage onSelectPlayer={handleSelectPlayer} focusMode={quizFocus}
+      onFocusModeChange={setQuizFocus} active={activeTab === 'quiz'}
+      shortcutsEnabled={activeTab === 'quiz' && !searchOpen} />,
+    model: <ModelLabPage summary={summary} onRefreshDone={loadSummary} />,
   };
 
   return (
     <ForecastProvider>
     <Layout
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={navigate}
       onOpenSearch={() => setSearchOpen(true)}
-      focusMode={activeTab === 'quiz' && quizFocus}
+      focusMode={focusMode}
     >
-      {import.meta.env.MODE === 'pages' && !quizFocus && (
+      {import.meta.env.MODE === 'pages' && !focusMode && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
           <span>{t(`Web edition · ${scenarios.players.length} players · Preset forecasts`, `网页版 · ${scenarios.players.length} 名精选球员 · 预设预测`)}</span>
           <a className="text-cyan-300 hover:underline" href="https://github.com/SamLi46267/hoopatlas#getting-started" target="_blank" rel="noopener noreferrer">
@@ -85,31 +111,12 @@ function AppInner() {
           </a>
         </div>
       )}
-      <div className="app-page" key={activeTab}>
-        <Suspense fallback={<PageLoader />}>
-        {activeTab === 'explorer' && (
-          <ExplorerPage onSelectPlayer={handleSelectPlayer} summary={summary} />
-        )}
-        {activeTab === 'projection' && (
-          <PlayerProjectionPage
-            playerId={selectedPlayerId}
-            rookie={rookie}
-            onBack={() => setActiveTab('explorer')}
-            onSelectPlayer={handleSelectPlayer}
-          />
-        )}
-        {activeTab === 'compare' && <ComparePage onSelectPlayer={handleSelectPlayer} />}
-        {activeTab === 'prospect' && (
-          <CustomProspectPage summary={summary} onSelectPlayer={handleSelectPlayer} />
-        )}
-        {activeTab === 'quiz' && (
-          <PlaystyleQuizPage onSelectPlayer={handleSelectPlayer} focusMode={quizFocus}
-            onFocusModeChange={setQuizFocus} shortcutsEnabled={!searchOpen} />
-        )}
-        {activeTab === 'model' && (
-          <ModelLabPage summary={summary} onRefreshDone={loadSummary} />
-        )}
-        </Suspense>
+      <div className="relative min-w-0">
+        {visitedTabs.map((tab) => (
+          <div className="app-page" key={tab} inert={activeTab !== tab}>
+            <Suspense fallback={<PageLoader />}>{pages[tab]}</Suspense>
+          </div>
+        ))}
       </div>
 
       <QuickSearchModal
