@@ -25,6 +25,7 @@ const topics = [
     ['Rookie seasons compares first-year NBA inputs using today’s model. Open a player for the same rookie scenario and What-If sliders. The DNA radar summarizes the full career. Use Model Lab → Career Replay for forecasts trained only through a historical cutoff.', '勾选新秀赛季后，使用当前模型对比球员 NBA 首年数据。点击球员即可回看新秀赛季并进行假设模拟。球风雷达反映整个生涯。如需仅使用截止赛季数据训练的预测，请前往模型实验室 → 职业生涯重演。'],
     ['Compare overlays up to three players’ ten-year projections, Playstyle DNA radars and career-tier probabilities.', '横向对比最多叠加三位球员的十年预测、球风 DNA 雷达图与生涯层级概率。'],
     ['Prospect translates pre-NBA statistics (high school, NCAA or international competition) to an estimated NBA rookie baseline and forecasts the following ten years.', '新秀评估将进入 NBA 前的高中、NCAA 或国际联赛数据转换为估算的新秀基准，并预测随后十年。'],
+    ['Web custom prospects use the local rookie translation formulas and interpolate forecasts from 144 synthetic reference profiles for each model. These browser estimates, historical matches and ranges are approximate and not independently calibrated. The four presets retain their exact exported forecasts; the local app runs full inference.', '网页版自定义新秀使用本地版的新秀换算公式，并依据每种模型的 144 个合成参考样本插值估算。浏览器预测、历史匹配与区间均为近似值，未经独立校准。四个预设保留精确导出结果；本地版执行完整模型推理。'],
   ]],
   ['Playbook quiz & shortcuts', '战术板测试与快捷键', [
     ['No NBA trivia is required. The full quiz has 100 questions, including 24 animated ten-player plays. Choose or rank your priorities to match three stable NBA starters; Express mode has 30 questions.', '无需 NBA 知识。完整测试包含 100 题，其中有 24 套动态十人战术。选择或排列你的场上优先级，匹配三位稳定 NBA 首发；精简模式为 30 题。'],

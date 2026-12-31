@@ -62,9 +62,21 @@ export const pagesApi: typeof liveApi = {
   },
   async evaluateProspect(payload, model = 'legacy') {
     const index = prospects.findIndex(preset =>
-      Object.entries(preset.data).every(([key, value]) => payload[key] === value));
-    if (index < 0) throw new Error('Unknown preset');
-    return (await read<CustomProspectResponse[]>('prospects-' + model))[index];
+      Object.entries(preset.data).every(([key, value]) => key === 'name' || payload[key] === value)
+      && payload.fga == null && payload.fta == null);
+    const templates = await read<CustomProspectResponse[]>('prospects-' + model);
+    if (index >= 0) {
+      const template = templates[index];
+      const name = String(payload.name || template.input_summary.name).trim() || template.input_summary.name;
+      return { ...template, input_summary: { ...template.input_summary, name },
+        projection: { ...template.projection, player_name: name } };
+    }
+    const { estimateProspect } = await import('./prospectWeb');
+    const [translation, references] = await Promise.all([
+      read<import('./prospectWeb').TranslationData>('prospect-translation'),
+      read<import('./prospectWeb').ForecastSamples>('prospect-web-' + model),
+    ]);
+    return estimateProspect(payload, model, translation, references, templates[0]);
   },
   getQuizQuestions: () => read('questions'),
   async evaluateQuiz(answers, era) {

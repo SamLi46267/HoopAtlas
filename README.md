@@ -102,7 +102,7 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 ## Getting Started
 
-[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), four prospect presets, career replays and the 100-question quiz. Quiz scoring and matching run on your device.
+[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
 
 Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync.
 

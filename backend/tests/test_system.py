@@ -121,6 +121,13 @@ def test_custom_prospect_translation_monotonicity():
     assert r_strong["projection"]["peak_impact_projected"] > r_base["projection"]["peak_impact_projected"]
 
 
+def test_prospect_zero_stats_are_not_replaced_with_defaults():
+    result = evaluate_custom_prospect({"ppg": 0, "rpg": 0, "apg": 0, "spg": 0,
+                                       "bpg": 0, "tov": 0, "fg3_pct": 0}, include_drivers=False)
+    assert all(result["input_summary"][key] == 0
+               for key in ("ppg", "rpg", "apg", "spg", "bpg", "tov", "fg3_pct"))
+
+
 def test_questions_100_schema_and_branching_playbooks():
     data = load_questions()
     qs = data["questions"]

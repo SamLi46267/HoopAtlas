@@ -31,6 +31,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
   const [form, setForm] = useState<Record<string, any>>(PRESETS[0].data);
   const [result, setResult] = useState<CustomProspectResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<SavedProspect[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('nba_lab_saved_prospects') || '[]');
@@ -55,10 +56,13 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
     if (!submitted) return;
     const sequence = ++request.current;
     setResult(null);
+    setFailed(false);
     setLoading(true);
     api.evaluateProspect(submitted, model).then((response) => {
       if (request.current === sequence) setResult(response);
-    }).catch(console.error).finally(() => {
+    }).catch(() => {
+      if (request.current === sequence) setFailed(true);
+    }).finally(() => {
       if (request.current === sequence) setLoading(false);
     });
     return () => { request.current += 1; };
@@ -85,6 +89,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
   };
 
   const updateField = (k: string, v: any) => setForm((prev) => ({ ...prev, [k]: v }));
+  const numericField = (key: string, value: string) => updateField(key, value === '' ? '' : Number(value));
 
   return (
     <div className="space-y-6">
@@ -96,8 +101,8 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
           </h1>
           <Explanation label={t('Custom Prospect', '自定义新秀')} className="block text-xs text-slate-400 mt-0.5">
             {t(
-              'Choose a preset or enter your own stats in the local edition. We translate pre-NBA stats to a rookie baseline and project 10 years forward.',
-              '选择预设或在本地版输入球员数据。模型将其换算为 NBA 新秀基准，再预测未来 10 年发展轨迹。'
+              'Choose a preset or enter your own stats. We translate pre-NBA stats to a rookie baseline and project 10 years forward.',
+              '选择预设或输入自定义数据。模型将其换算为 NBA 新秀基准，再预测未来 10 年发展轨迹。'
             )}
           </Explanation>
         </div>
@@ -121,12 +126,14 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Input Form */}
-        <fieldset className="min-w-0 lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-4">
+        <form onSubmit={(event) => { event.preventDefault(); runEval(); }}
+          className="min-w-0 lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <label className="text-[11px] text-slate-400">{t('Prospect Name', '球员姓名')}</label>
               <input
-                disabled={import.meta.env.MODE === 'pages'}
+                aria-label={t('Prospect Name', '球员姓名')}
+                required maxLength={80}
                 value={form.name}
                 onChange={(e) => updateField('name', e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"
@@ -136,7 +143,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
             <div className="col-span-2">
               <label className="text-[11px] text-slate-400">{t('Competition Level', '当前联赛级别')}</label>
               <select
-                disabled={import.meta.env.MODE === 'pages'}
+                aria-label={t('Competition Level', '当前联赛级别')}
                 value={form.competition_level}
                 onChange={(e) => updateField('competition_level', e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"
@@ -151,11 +158,11 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
 
             <div>
               <label className="text-[11px] text-slate-400">{t('Age', '年龄')}</label>
-              <input disabled={import.meta.env.MODE === 'pages'} type="number" min={16} max={26} value={form.age} onChange={(e) => updateField('age', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              <input aria-label={t('Age', '年龄')} required type="number" min={16} max={26} value={form.age} onChange={(e) => numericField('age', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div>
               <label className="text-[11px] text-slate-400">{t('Position', '位置')}</label>
-              <select disabled={import.meta.env.MODE === 'pages'} value={form.pos_group} onChange={(e) => updateField('pos_group', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+              <select aria-label={t('Position', '位置')} value={form.pos_group} onChange={(e) => updateField('pos_group', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
                 <option value="G">{t('Guard (G)', '后卫 (G)')}</option>
                 <option value="W">{t('Wing (W)', '侧翼 (W)')}</option>
                 <option value="B">{t('Big (B)', '内线 (B)')}</option>
@@ -163,12 +170,12 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
             </div>
             <div>
               <label className="text-[11px] text-slate-400">{t('Height (in)', '身高 (英寸)')}</label>
-              <input disabled={import.meta.env.MODE === 'pages'} type="number" step={0.5} value={form.height_in} onChange={(e) => updateField('height_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              <input aria-label={t('Height (in)', '身高 (英寸)')} required type="number" min={67} max={90} step={0.5} value={form.height_in} onChange={(e) => numericField('height_in', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div>
               <label className="text-[11px] text-slate-400">{t('Wingspan (in)', '臂展 (英寸)')}</label>
               <InfoTip term="ape_index" />
-              <input disabled={import.meta.env.MODE === 'pages'} type="number" step={0.5} value={form.wingspan_in} onChange={(e) => updateField('wingspan_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              <input aria-label={t('Wingspan (in)', '臂展 (英寸)')} required type="number" min={68} max={98} step={0.5} value={form.wingspan_in} onChange={(e) => numericField('wingspan_in', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div className="col-span-2 flex items-center justify-between text-xs text-slate-400 border border-slate-700/60 bg-slate-900/50 rounded-lg px-3 py-2">
               <span>{t('Ape Index (wingspan − height)', '臂展差（臂展 − 身高）')}</span>
@@ -183,18 +190,19 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
             </div>
             <div className="grid grid-cols-3 gap-2.5">
               {[
-                { k: 'ppg', l: 'PPG' }, { k: 'rpg', l: 'RPG' }, { k: 'apg', l: 'APG' },
-                { k: 'spg', l: 'SPG' }, { k: 'bpg', l: 'BPG' }, { k: 'tov', l: 'TOV' },
-                { k: 'fg_pct', l: 'FG%' }, { k: 'fg3_pct', l: '3P%' }, { k: 'ft_pct', l: 'FT%' },
+                { k: 'ppg', l: 'PPG', max: 55 }, { k: 'rpg', l: 'RPG', max: 25 }, { k: 'apg', l: 'APG', max: 18 },
+                { k: 'spg', l: 'SPG', max: 7 }, { k: 'bpg', l: 'BPG', max: 8 }, { k: 'tov', l: 'TOV', max: 10 },
+                { k: 'fg_pct', l: 'FG%', min: 20, max: 80 }, { k: 'fg3_pct', l: '3P%', max: 65 }, { k: 'ft_pct', l: 'FT%', min: 30, max: 98 },
               ].map((f) => (
                 <div key={f.k}>
                   <label className="text-[10px] text-slate-400">{f.l}</label>
                   <input
-                    disabled={import.meta.env.MODE === 'pages'}
+                    aria-label={f.l}
+                    required min={f.min ?? 0} max={f.max}
                     type="number"
                     step={0.1}
                     value={form[f.k]}
-                    onChange={(e) => updateField(f.k, Number(e.target.value))}
+                    onChange={(e) => numericField(f.k, e.target.value)}
                     className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white tabular-nums"
                   />
                 </div>
@@ -219,7 +227,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
                   <span className="font-mono font-bold text-amber-300">{form[sl.k]}</span>
                 </div>
                 <input
-                  disabled={import.meta.env.MODE === 'pages'}
+                  aria-label={t(sl.en, sl.zh)}
                   type="range"
                   min={1}
                   max={10}
@@ -232,20 +240,24 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
             ))}
           </div>
 
-          {import.meta.env.MODE !== 'pages' && <button
-            onClick={() => runEval()}
+          <button
+            type="submit"
             disabled={loading}
             className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
           >
             <Zap className="w-4 h-4" />
             <span>{loading ? t('Projecting...', '预测计算中...') : t('Translate & Project NBA Career', '换算并预测未来 10 年 NBA 发展')}</span>
-          </button>}
-        </fieldset>
+          </button>
+        </form>
 
         {/* Results Pane */}
         <div className="lg:col-span-7 min-w-0 space-y-5">
           {loading && !result ? (
             <SkeletonLoader label={t('Running prospect translation and projection...', '正在换算新秀数据并计算预测...')} />
+          ) : failed ? (
+            <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-5 text-sm text-rose-200">
+              {t('Could not evaluate the prospect. Check your inputs and try again.', '无法评估新秀，请检查输入后重试。')}
+            </div>
           ) : !result ? (
             <div className="rounded-2xl border border-dashed border-slate-700 bg-[#0c1322]/60 p-12 text-center space-y-3">
               <UserPlus className="w-10 h-10 text-amber-400/60 mx-auto" />
@@ -263,6 +275,14 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
                       {t(result.competition_label_en, result.competition_label_zh)} → NBA Rookie Yr 1
                     </div>
                     <h2 className="text-lg font-black text-white">{result.input_summary.name}</h2>
+                    {result.projection.web_approximation && (
+                      <div className="flex items-center gap-1 text-xs font-medium text-cyan-300">
+                        {t('Browser estimate', '浏览器近似预测')}
+                        <Explanation label={t('Browser estimate', '浏览器近似预测')}>
+                          {t('Rookie statistics use the same translation formulas as the local app. Career curves and comparisons are approximated from 144 synthetic profiles evaluated by the selected model; exact inference requires the local app.', '新秀数据使用与本地版相同的换算公式。生涯曲线与对比球员基于所选模型计算的 144 个合成球员样本近似估算；精确推理需使用本地版。')}
+                        </Explanation>
+                      </div>
+                    )}
                   </div>
                   <button
                     onClick={handleSave}
@@ -318,7 +338,7 @@ export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPa
                 </div>
                 <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 space-y-2">
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    {t('Top Historical NBA Comps', '最相似历史 NBA 轨迹')}
+                    {result.projection.web_approximation ? t('Estimated Historical NBA Comps', '近似历史 NBA 对比') : t('Top Historical NBA Comps', '最相似历史 NBA 轨迹')}
                     <InfoTip term="comps" />
                   </div>
                   {result.projection.comps.slice(0, 5).map((c) => (

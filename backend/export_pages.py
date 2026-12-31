@@ -9,6 +9,7 @@ from api import main
 from api.schemas import CustomProspectRequest, WhatIfRequest
 from ml.nba_tiers import career_tier
 from ml.playstyle import starter_pool
+from export_prospect_web import export_prospect_web
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = json.loads((ROOT / "frontend/src/api/scenarios.json").read_text(encoding="utf8"))
@@ -37,6 +38,7 @@ def export(output):
             main.evaluate_prospect(CustomProspectRequest(**preset["data"]), model)
             for preset in SCENARIOS["prospects"]
         ])
+    export_prospect_web(output)
 
     rows = []
     for player_id in SCENARIOS["players"]:

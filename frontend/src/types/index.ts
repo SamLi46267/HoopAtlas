@@ -182,6 +182,7 @@ export interface CareerReplay extends ReplayEntry {
 }
 
 export interface ProjectionResponse {
+  web_approximation?: boolean;
   rim_protection?: { blocks_per_36: number; shares: number[] };
   nba_tier?: NbaTier;
   forecast_model?: ForecastModel;

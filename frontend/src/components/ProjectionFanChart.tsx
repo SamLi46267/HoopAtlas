@@ -109,7 +109,9 @@ export function ProjectionFanChart({
           </h3>
           <p className="text-xs text-slate-400">
             {projection.fallback && <span className="text-amber-300">{t('Model unavailable · Using Legacy Hybrid. ', '模型不可用 · 已切换到经典混合模型。')}</span>}
-            {projection.contributions ? (
+            {projection.web_approximation ? (
+              <span className="text-amber-300 font-semibold">{labels[projection.forecast_model ?? 'legacy']} · {t('Browser estimate', '浏览器近似预测')}</span>
+            ) : projection.contributions ? (
               <span className="text-amber-300 font-semibold">
                 {labels[projection.forecast_model ?? 'legacy']} · {projection.depth === 'tracking'
                   ? t('Tracking', '追踪数据') : projection.depth === 'shots' ? t('Shot data', '投篮数据') : t('Box score', '基础统计')}
@@ -144,11 +146,11 @@ export function ProjectionFanChart({
           ))}
         </div>
       </div>
-      <ModelMix projection={projection} metric={metric} />
+      {!projection.web_approximation && <ModelMix projection={projection} metric={metric} />}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-        <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-slate-200" />{t('Actual', '实际')}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-4 h-2 rounded-sm bg-amber-500/30 border border-amber-500/70" />{t('10th–90th percentile', '第10–90百分位')}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-slate-200" />{projection.web_approximation ? t('Translated rookie baseline', '换算新秀基准') : t('Actual', '实际')}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-4 h-2 rounded-sm bg-amber-500/30 border border-amber-500/70" />{projection.web_approximation ? t('Estimated range', '估计范围') : t('10th–90th percentile', '第10–90百分位')}</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-amber-400" />{t('Projected median', '预测中位')}</span>
         {overlayComp && <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-cyan-400" />{overlayComp.full_name}</span>}
         {whatIfProjection && <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-emerald-400" />{t('What-If median', '假设进化中位')}</span>}

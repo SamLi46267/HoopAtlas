@@ -105,7 +105,7 @@ function AppInner() {
     >
       {import.meta.env.MODE === 'pages' && !focusMode && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-          <span>{t(`Web edition · ${scenarios.players.length} players · Preset forecasts`, `网页版 · ${scenarios.players.length} 名精选球员 · 预设预测`)}</span>
+          <span>{t(`Web edition · ${scenarios.players.length} featured players`, `网页版 · ${scenarios.players.length} 名精选球员`)}</span>
           <a className="text-cyan-300 hover:underline" href="https://github.com/SamLi46267/hoopatlas#getting-started" target="_blank" rel="noopener noreferrer">
             {t('Get the full local app ↗', '获取本地完整版 ↗')}
           </a>

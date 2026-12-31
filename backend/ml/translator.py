@@ -108,7 +108,7 @@ def _latest_baseline() -> dict:
     }
 
 
-def evaluate_custom_prospect(payload: Dict[str, Any], model: str = "legacy") -> dict:
+def evaluate_custom_prospect(payload: Dict[str, Any], model: str = "legacy", *, include_drivers: bool = True) -> dict:
     name = str(payload.get("name") or "Custom Prospect").strip()
     level_key = str(payload.get("competition_level") or "hs_elite")
     if level_key not in COMPETITION_LEVELS:
@@ -135,18 +135,22 @@ def evaluate_custom_prospect(payload: Dict[str, Any], model: str = "legacy") -> 
     def_boost = (def_v - 5.5) * 0.04 + ape_index * 0.015
 
     # Input stats
-    in_ppg = float(_clamp(float(payload.get("ppg") or 20.0), 0.0, 55.0))
-    in_rpg = float(_clamp(float(payload.get("rpg") or 7.0), 0.0, 25.0))
-    in_apg = float(_clamp(float(payload.get("apg") or 4.0), 0.0, 18.0))
-    in_spg = float(_clamp(float(payload.get("spg") or 1.5), 0.0, 7.0))
-    in_bpg = float(_clamp(float(payload.get("bpg") or 1.0), 0.0, 8.0))
-    in_tov = float(_clamp(float(payload.get("tov") or 2.5), 0.0, 10.0))
+    def stat(key, default):
+        value = payload.get(key)
+        return float(default if value is None else value)
+
+    in_ppg = float(_clamp(stat("ppg", 20.0), 0.0, 55.0))
+    in_rpg = float(_clamp(stat("rpg", 7.0), 0.0, 25.0))
+    in_apg = float(_clamp(stat("apg", 4.0), 0.0, 18.0))
+    in_spg = float(_clamp(stat("spg", 1.5), 0.0, 7.0))
+    in_bpg = float(_clamp(stat("bpg", 1.0), 0.0, 8.0))
+    in_tov = float(_clamp(stat("tov", 2.5), 0.0, 10.0))
     in_fg = float(_clamp(float(payload.get("fg_pct") or 48.0), 20.0, 80.0)) / 100.0
-    in_fg3 = float(_clamp(float(payload.get("fg3_pct") or 36.0), 0.0, 65.0)) / 100.0
+    in_fg3 = float(_clamp(stat("fg3_pct", 36.0), 0.0, 65.0)) / 100.0
     in_ft = float(_clamp(float(payload.get("ft_pct") or 78.0), 30.0, 98.0)) / 100.0
-    in_3pa = float(_clamp(float(payload.get("fg3a") or 4.5), 0.0, 15.0))
+    in_3pa = float(_clamp(stat("fg3a", 4.5), 0.0, 15.0))
     in_fga = float(_clamp(float(payload.get("fga") or max(1.0, in_ppg / max(0.7, 2.0 * in_fg))), 1.0, 40.0))
-    in_fta = float(_clamp(float(payload.get("fta") or in_fga * 0.30), 0.0, 22.0))
+    in_fta = float(_clamp(stat("fta", in_fga * 0.30), 0.0, 22.0))
     in_mpg = float(_clamp(float(payload.get("mpg") or 30.0), 8.0, 42.0))
 
     # Age adjustment: younger players doing this at higher levels get upside bonus
@@ -272,6 +276,7 @@ def evaluate_custom_prospect(payload: Dict[str, Any], model: str = "legacy") -> 
         age_override=rookie_age,
         base_season=2027,
         model=model,
+        include_drivers=include_drivers,
         bio={
             "draft_pick": inferred_pick,
             "height_in": height_in,
