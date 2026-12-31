@@ -46,7 +46,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 
 ### Designed for long scouting sessions
 
-- English / 中文 language toggle and comfortable or compact density. **Settings → Theme** switches between Dark War-Room (default), Soft Slate, Courtside Pine, Pacific Blue, After Hours and Red Rock. The palette is saved in your browser; forecast and comparison colors keep their meanings.
+- English / 中文 language toggle and comfortable or compact density. **Settings → Theme** switches between Dark War-Room (default), Soft Slate, Courtside Pine, Pacific Blue, After Hours, Red Rock and Daylight (white and gray). The palette is saved in your browser; forecast and comparison colors keep their meanings.
 - Keyboard-friendly quick search (`Ctrl+K` / `Cmd+K`), responsive tables, loading skeletons, and clickable circled question marks that reveal bilingual explanations beside the relevant controls. Settings → Guide also offers inline explanations.
 - Quiz focus mode, optional auto-advance, question navigation, saved answers, playback controls, draggable order rankings, and keyboard shortcuts for choices and navigation.
 
@@ -84,7 +84,7 @@ Search the NBA database, examine player portraits and compare season statistics.
 <details>
 <summary>Preview Settings → Theme</summary>
 
-![The six theme swatches with Red Rock selected](docs/screenshots/themes.jpg)
+![Theme swatches with Red Rock selected](docs/screenshots/themes.jpg)
 
 </details>
 

@@ -7,10 +7,11 @@ import { SettingsGuide } from './SettingsGuide';
 const THEMES = [
   ['war-room', 'Dark War-Room', '深色战术室', 'Rich midnight navy', '深邃午夜蓝'],
   ['slate', 'Soft Slate', '柔和灰蓝', 'Softer contrast for long sessions', '柔和对比，适合长时间使用'],
-  ['forest', 'Courtside Pine', '球场松绿', 'Pine green and mint', '松针绿与薄荷青'],
+  ['forest', 'Courtside Pine', '球场松绿', 'Soft green and mint', '柔和绿与薄荷青'],
   ['ocean', 'Pacific Blue', '太平洋蓝', 'Deep ocean and sky blue', '深海蓝与晴空蓝'],
   ['plum', 'After Hours', '夜幕紫', 'Dark plum and lilac', '深梅紫与丁香紫'],
   ['clay', 'Red Rock', '赤岩红', 'Warm charcoal and coral', '暖炭灰与珊瑚橙'],
+  ['daylight', 'Daylight', '日光白', 'Clean white and soft gray', '洁净白与柔和灰'],
 ] as const;
 
 type Appearance = { theme: typeof THEMES[number][0]; density: 'comfortable' | 'compact'; explanations: boolean };
