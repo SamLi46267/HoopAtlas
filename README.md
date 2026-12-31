@@ -1,0 +1,297 @@
+<div align="center">
+  <h1>🏀 HoopAtlas</h1>
+  <h3>Map the game. Predict the future.</h3>
+  <p><strong>Forecast player development. Discover historical comps. Read the floor.</strong></p>
+  <p>React · TypeScript · FastAPI · SQLite · scikit-learn</p>
+  <p>
+    <a href="https://samli46267.github.io/hoopatlas/">Open HoopAtlas</a> ·
+    <a href="#features">Features</a> ·
+    <a href="#screenshots">Screenshots</a> ·
+    <a href="#getting-started">Quickstart</a> ·
+    <a href="#hoopatlas-omni-research-models">Models</a> ·
+    <a href="#career-replay">Career Replay</a>
+  </p>
+</div>
+
+![HoopAtlas Adaptive Ensemble showing Victor Wembanyama's ten-year scoring projection and What-If simulator](docs/screenshots/projection.jpg)
+
+<p align="center"><em>Live application screenshot · Adaptive Ensemble forecast, not a guaranteed outcome.</em></p>
+
+## Introduction
+
+HoopAtlas is a local-first NBA player development and scouting workspace. It brings historical basketball statistics, machine-learning forecasts, similarity-based career comparisons, interactive development scenarios, and on-court basketball decision-making into one bilingual web application.
+
+Rather than presenting a single predicted stat line, HoopAtlas lets you explore a range of potential outcomes, understand shooting and movement profiles, test hypothetical skill improvements, and compare forecasts against what actually happened in a player's career.
+
+**中文简介：** HoopAtlas 是一款本地运行的篮球球探与球员发展分析平台，集成历史数据、机器学习预测、球员对比、投篮区域分析和 100 道互动战术题，支持中英文切换。
+
+### At a glance
+
+| 17,478 | 3,275 | 686 | 100 | 24 |
+| :---: | :---: | :---: | :---: | :---: |
+| Player-seasons | NBA players | Stable starters in the matching pool | Bilingual questions | Branching court scenarios |
+
+The figures and screenshots reflect the installed dataset on **December 31, 2026**: 1990–91 through 2026–27 season-to-date. Individual research features have different historical coverage.
+
+## Features
+
+| Workspace | What you can do |
+| --- | --- |
+| **Explorer** | Search players by name, season and position; sort box-score and efficiency statistics and filter to stable starters. |
+| **Projection** | Generate ten-year floor, median and ceiling estimates; overlay historical career comps; experiment with six What-If skill sliders. |
+| **Compare Arena** | Compare up to three players with side-by-side statistical profiles, projected trajectories, Playstyle DNA and career-tier odds. |
+| **Custom Prospect** | Enter a high-school, NCAA or international prospect's physical measurements and production; translate the profile into NBA development estimates. |
+| **100-Q Playbook** | Study animated 10-player tactical scenarios, rank decisions, answer scale and choice questions, match your style to NBA players and export a 1200 × 675 PNG scouting card. |
+| **Model Lab** | Inspect model weights, out-of-time benchmarks, feature importance and historical career replays; refresh the current-season box-score data. |
+
+### Designed for long scouting sessions
+
+- English / 中文 language toggle, Dark War-Room and Soft Slate appearance modes, and comfortable or compact density.
+- Keyboard-friendly quick search (`Ctrl+K` / `Cmd+K`), responsive tables, loading skeletons, and optional explanations in Settings → Guide.
+- Quiz focus mode, optional auto-advance, question navigation, saved answers, playback controls, draggable order rankings, and keyboard shortcuts for choices and navigation.
+
+## Screenshots
+
+All images below are captured from the running HoopAtlas application, not concept mockups.
+
+### Player Explorer
+
+Search the NBA database, examine player portraits and compare season statistics.
+
+![Player Explorer showing historical NBA coverage and sortable player statistics](docs/screenshots/explorer.jpg)
+
+### Scoring Profile & Movement
+
+Inspect both scoring efficiency and shot-location preference alongside recorded post-ups, drives, offensive and defensive speed, activity and more.
+
+![Interactive shot-location breakdown showing five zones and player tracking statistics](docs/screenshots/shot-profile.jpg)
+
+### 100-Question Playbook
+
+Learn through branching ten-player SVG court animations. Preview different decisions, pause or replay a scenario, and rank read priorities.
+
+![Animated basketball playbook paused on a skip-pass route to O3 with ranked tactical answers](docs/screenshots/playbook.jpg)
+
+## Getting Started
+
+[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 27 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, three What-If presets, four prospect presets, career replays and the 100-question quiz. Quiz scoring and matching run on your device.
+
+Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync. The original screenshots show the earlier ScoutLab branding.
+
+| Service | Local address |
+| --- | --- |
+| Web application | [http://127.0.0.1:5173](http://127.0.0.1:5173) |
+| FastAPI interactive docs | [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
+
+### Prerequisites
+
+- Git.
+- Python 3.13 (the development environment uses Python 3.13.7).
+- Node.js 24 and npm (the development environment uses Node 24.22.2).
+- Internet access for the initial data ingestion and optional research snapshots.
+
+The repository includes the original question bank and portrait lookup catalog. Generated SQLite databases, trained models and reports, downloaded portrait caches, virtual environments and installed packages are kept local. The commands below reconstruct the baseline data and models; see [HoopAtlas Omni research models](#hoopatlas-omni-research-models) for the optional research archive and earlier seasons.
+
+### 1. Clone & Set Up the Backend (Windows PowerShell)
+```powershell
+git clone https://github.com/SamLi46267/hoopatlas.git
+cd hoopatlas
+py -3.13 -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+```
+
+### 2. Ingest Historical & Live NBA Stats (2000–01 to 2026–27)
+```powershell
+backend\.venv\Scripts\python.exe backend\data\ingest.py
+# Fast refresh of live 2026-27 season only:
+backend\.venv\Scripts\python.exe backend\data\ingest.py --current-only
+```
+
+### 3. Train the Baseline ML Models
+```powershell
+backend\.venv\Scripts\python.exe backend\ml\train.py
+```
+
+The tracked `backend/data/questions_100.json` already contains the full bilingual question bank. It does not need to be regenerated.
+
+### 4. Run Backend API (`localhost:8000`)
+```powershell
+backend\.venv\Scripts\python.exe -m uvicorn api.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+```
+
+### 5. Run Frontend (`localhost:5173`)
+
+Open a second PowerShell terminal in the cloned repository:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev -- --port 5173 --host 127.0.0.1
+```
+
+Open [HoopAtlas in your browser](http://127.0.0.1:5173).
+
+### 6. Run Tests & Production Build
+
+From the repository root:
+
+```powershell
+backend\.venv\Scripts\pytest.exe backend\tests -v
+cd frontend
+npm.cmd run build
+```
+
+The full research test suite requires the optional research data and models described below.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["ESPN box scores<br/>NBA tracking & historical sources"] --> B["SQLite data & research archive"]
+    B --> C["Feature engineering"]
+    C --> D["Legacy Hybrid / HoopAtlas Omni / Adaptive Ensemble"]
+    B --> E["FastAPI"]
+    D --> E
+    E --> F["React + TypeScript"]
+    F --> G["Explorer · Projections · Compare<br/>Prospect · Playbook · Model Lab"]
+```
+
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Recharts, Lucide |
+| API | FastAPI, Pydantic, Uvicorn |
+| Storage | SQLite, JSON question bank, joblib model artifacts |
+| Machine learning | scikit-learn gradient boosting, Ridge, historical peers and age curves |
+| Research ingestion | HTTPX, pandas, DuckDB |
+
+```text
+hoopatlas/
+├── frontend/
+│   └── src/
+│       ├── pages/        # Six lazy-loaded workspaces
+│       ├── components/   # Charts, court, settings, search and cards
+│       ├── i18n/         # English / 中文 translations
+│       └── api/          # Typed API client
+├── backend/
+│   ├── api/              # FastAPI routes and request schemas
+│   ├── data/             # Ingestion, research archive, quiz and SQL
+│   ├── ml/               # Training, forecasts, comparisons and replays
+│   └── tests/            # System and research tests
+└── docs/screenshots/     # Captured application previews
+```
+
+## HoopAtlas Omni research models
+
+The original database, ingestion, questions and projection bundle remain in place. The additional `backend/data/omnicourt.sqlite` archive is joined through read-only views. The research engine has its own `omnicourt-v1.joblib` and benchmark report; the default remains Legacy Hybrid.
+
+Select **Adaptive Ensemble** or **HoopAtlas Omni** from Appearance & comfort or Model Lab. The selection applies to Projection, Compare, What-If and Custom Prospect. Adaptive Ensemble blends HoopAtlas Omni, base-stat gradient boosting, Ridge, historical peers and age curves. It estimates nonnegative weights from earlier validation seasons for each target, forecast horizon and input-coverage level; unavailable peer predictions are reweighted. It does not execute the external proprietary models listed in the research references.
+
+### NBA tiers and rookie ladder
+
+Use **Explorer → Rookie ladder** to see one season's first-year players, ordered by grade and then Impact. The ladder uses actual season appearances, not the sometimes missing or inconsistent experience field. The first archive season requires supporting draft evidence. Grades are statistical estimates, not awards or draft rankings.
+
+| Rookie grade | First qualifying rule, in order | Starting age-curve share |
+| --- | --- | ---: |
+| R1 · Elite | 600+ minutes and either Impact ≥4.2 or 19+ PPG in 24+ MPG | 55% |
+| R2 · Standout | 350+ minutes and either Impact ≥1 or 15+ PPG | 25% |
+| R3 · Starter | 24+ MPG or Impact ≥−0.5 in 350+ minutes | 10% |
+| R4 · Rotation | 14+ MPG | 2.5% |
+| R5 · Developing | Other first-year players | 0% |
+
+The separate NBA ladder uses **Superstar** (Impact ≥6.5), **Star** (≥5.2), **All-Star** (≥4.2), **Starter** (≥1.8 or 24+ MPG) and **Bench**. Their starting age-curve shares are 60%, 35%, 20%, 5% and 0%. **High upside** adds 35 percentage points through age 23 for players with 600+ minutes, 24+ MPG and either Impact ≥4.2 or standout scoring (19 PPG through age 20, then 21, 23 and 25 PPG at ages 21–23).
+
+For Impact and PPG only, the higher of the NBA and rookie shares shifts the baseline toward the player's production plus historical age changes. The share ramps from zero at 350 minutes to full strength at 900 and tapers after age 24. Below 350 minutes the grade is provisional. Legacy uses its existing position-specific aging deltas; Adaptive blends its calibrated forecasts with the age component, including the bands. The rule is heuristic, not a probability or a guarantee of annual improvement. The adjusted intervals have not been separately calibrated.
+
+**Peak** describes the best median Impact season over the next ten years. The existing five-year outcome classifier and quiz starter pool remain separate. What-If holds the observed tier fixed. Standalone components, survival and Custom Prospect keep their original predictions.
+
+Open a rookie in Explorer, or check **Rookie seasons** in Compare, to project from first-year stats. The rookie preset compares Dybantsa, Durant and Edwards at their own debuts. These are retrospective scenarios using today's models and the radar still shows career DNA. For a test trained only on earlier outcomes, use **Model Lab → Career Replay**.
+
+### Data and provenance
+
+| Verified research coverage | First season | Linked player-seasons |
+| --- | --- | ---: |
+| Advanced efficiency/usage | 1996–97 | 15,034 |
+| Shot locations and recorded shot types | 1996–97 | 14,971 |
+| Speed/distance and drives | 2013–14 | 7,414 each |
+| Post-up play type | 2015–16 | 1,744 |
+| Hustle/activity | 2016–17 | 5,926 |
+
+The installed combined dataset has 17,478 player-seasons and 3,275 players. No seasons before 1990–91 are included. The original ESPN statistics cover 2000–01 onward. The earlier archive is [www.databaseBasketball.com](https://www.databasebasketball.com/stats_download.htm) via [Persistfolio NBA Careers & Eras](https://www.persistfolio.com/datasets/nba-careers-eras); the supplemental NBA.com statistics are supplied through [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/blob/main/DATA-USE.md), attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Exact source URLs, snapshot dates and row counts are recorded in the research database. Player identifiers are reconciled with the [NBA player ID crosswalk](https://github.com/djblechn-su/nba-player-team-ids).
+
+Shot attempts are partitioned into rim, other paint, mid-range, corner three and other three; frequencies and accuracies are kept separately. Recorded fadeaways, pull-ups, step-backs, hooks, post-ups and drive fouls are modeled where present. No unavailable pump-fake, acceleration or physiological stamina measures are invented. Speed, distance and hustle are workload observations, not measures of defensive desire. Dated interview notes are qualitative evidence only, not a personality score. Missing features remain missing; historical coverage is uneven. Early archive seasons lack double-/triple-double bonuses.
+
+The linked portrait inventory currently has 3,096 locally cached players; 179 historical players lack confirmed local images and retain the labeled fallback. Photos are never synthesized as real players. Portraits can be sourced at runtime from the catalog; the optional local research portrait cache can be refreshed from the backend directory using `.\.venv\Scripts\python.exe -m data.omni_portraits` with the project virtual environment.
+
+### Validation
+
+Completed outcomes through 2025–26 are used for training and scoring; 2026–27 season-to-date is an input only. Each horizon has a separate time-ordered holdout ending in 2025–26. Lower MAE is better; this is an error measurement, not an accuracy percentage.
+
+| Horizon | No-change Impact MAE | HoopAtlas Omni Impact MAE | Adaptive Impact MAE | Adaptive PPG MAE | Adaptive Impact range coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| +1 | 1.51286 | 1.37263 | 1.36747 | 2.64678 | 69.17% |
+| +5 | 2.19285 | 1.68458 | 1.65208 | 3.66995 | 80.51% |
+| +10 | 3.24169 | 1.92342 | 2.04143 | 4.37248 | 77.94% |
+
+The nominal 80% range is not a guarantee: coverage varies by horizon and model. No model wins every target. Stats are scored conditional on playing at least ten NBA games; survival is the probability of reaching that threshold in the specified future season.
+
+### Career Replay
+
+Open **Model Lab → Career Replay**. The default case is Kevin Durant at the end of 2007–08. Select 2008–09 to include his sophomore season as well. The 2014–15 and 2015–16 cohorts provide additional held-out cases across players. Each cohort includes all first-/second-year players meeting 15 games and 250 minutes, not just players who later become stars.
+
+![Career Replay comparing Kevin Durant's actual scoring against a ten-year prediction using only data available through his rookie season](docs/screenshots/career-replay.jpg)
+
+Models are refitted for the selected season and horizon, using training labels ending at or before the cutoff. Calibration folds also end before or at that cutoff. Era-local inputs exclude later physical measurements and use season-derived roles; the archive itself was compiled retrospectively. Earlier long horizons without enough independent calibration history borrow shorter-horizon weights and widen their ranges. Observed future statistics are revealed after forecasting. A missed season is not zero production and does not mean permanent retirement. Cohort errors pool the evaluated player-seasons.
+
+The installed replay covers **339 player-cutoff cases (271 distinct players)**. Across all four cohorts and ten horizons, base Adaptive's pooled Impact MAE was 1.81732 vs. 2.17004 for no-change; PPG MAE was 3.67405 vs. 4.20702, and survival Brier score was 0.17295 vs. 0.42006. The PPG error was nearly tied with Ridge (3.67476).
+
+Choose **Adaptive · tier-adjusted** to compare the new rule against **Adaptive · base**. Both use the same cutoff forecasts. On 1,966 scored player-seasons the adjusted Impact MAE was 1.810 and PPG MAE was 3.657. Only two rookie cases qualified for R1, so this comparison cannot establish general accuracy for future superstars. The original base forecasts are shown below.
+
+| Durant cutoff | Next-season PPG: predicted / actual | 10-year Adaptive PPG MAE | No-change MAE | Age-curve MAE |
+| --- | ---: | ---: | ---: | ---: |
+| 2007–08 (rookie) | 20.90 / 25.30 | 6.72 | 7.33 | 3.22 |
+| 2008–09 (sophomore) | 24.87 / 30.10 | 4.46 | 2.44 | 1.41 |
+
+Durant substantially outperformed the ensemble's median. The nominal 80% PPG range contained four of ten future seasons from his rookie cutoff and eight of ten from his sophomore cutoff. The simple age curve performed best on both Durant cases for PPG; the cohort result favors the learned ensemble overall. These are held-out observations, not reasons to retroactively change the forecast weights.
+
+### Reproduce the research artifacts (optional)
+
+Run only when intentionally refreshing or rebuilding the research snapshot. These commands create/rebuild the separate research artifacts; neither training command overwrites the legacy model.
+
+```powershell
+cd backend
+& .\.venv\Scripts\python.exe -m pip install -r requirements-research.txt
+& .\.venv\Scripts\python.exe -B -m data.omni_history
+& .\.venv\Scripts\python.exe -B -m data.omni_sources
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+& .\.venv\Scripts\python.exe -B -m ml.train_omni
+& .\.venv\Scripts\python.exe -B -m ml.replay_omni
+```
+
+Regular Live Sync continues updating the original box score source; it does not refresh the separate tracking archive or retrain models. Replay results are cached in `omnicourt-replay.json`; API requests never fit models or download data.
+
+## Scope & Limitations
+
+- HoopAtlas is a basketball analytics and educational research tool, not an official NBA scouting service. Forecast distributions are estimates, not promises about future careers.
+- Historical observations and tracking data are uneven across eras. Missing or unverified attributes are not silently presented as measured facts.
+- Third-party datasets and player photography remain subject to their respective source terms and rights. The captured previews show the local application at a fixed point in time.
+- The Pages edition uses selected outputs, not hosted Python inference. The database, trained model files and downloaded portraits are excluded. Shot and tracking summaries are derived from [SportsDataverse / NBA.com](https://github.com/sportsdataverse/sportsdataverse-data) (CC BY 4.0); box-score inputs include ESPN. See the data scripts for provenance.
+
+### Rebuild the Pages edition
+
+With the full research installation prepared, run from the project root. Use a fresh output directory. Review the generated files before publishing only the `site` directory to the `gh-pages` branch.
+
+```powershell
+& backend\.venv\Scripts\python.exe -B backend\export_pages.py site\data
+cd frontend
+npm.cmd run build -- --mode pages --outDir ../site
+```
+
+---
+
+<div align="center">
+  <strong>HoopAtlas</strong> · Built for the next generation of basketball scouting.
+  <br/>
+  <a href="#getting-started">Run HoopAtlas locally</a> · <a href="#features">Explore features</a>
+</div>

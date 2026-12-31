@@ -1,0 +1,372 @@
+import { prospects as PRESETS } from '../api/scenarios.json';
+import { useEffect, useRef, useState } from 'react';
+import { ModelPicker, useForecast } from '../components/ForecastSettings';
+import { ArrowRight, BookmarkPlus, Trash2, UserPlus, Zap } from 'lucide-react';
+import { api } from '../api/client';
+import type { CustomProspectResponse, SummaryStats } from '../types';
+import { useLang } from '../i18n/LanguageContext';
+import { ProjectionFanChart } from '../components/ProjectionFanChart';
+import { InfoTip } from '../components/InfoTip';
+import { SkeletonLoader } from '../components/SkeletonLoader';
+import { PlayerAvatar } from '../components/PlayerAvatar';
+
+interface CustomProspectPageProps {
+  summary: SummaryStats | null;
+  onSelectPlayer: (playerId: string) => void;
+}
+
+interface SavedProspect {
+  id: string;
+  name: string;
+  level: string;
+  peakImpact: number;
+  nbaPpg: number;
+}
+
+export function CustomProspectPage({ summary, onSelectPlayer }: CustomProspectPageProps) {
+  const { t } = useLang();
+  const { model } = useForecast();
+  const request = useRef(0);
+  const [submitted, setSubmitted] = useState<Record<string, any> | null>(import.meta.env.MODE === 'pages' ? PRESETS[0].data : null);
+  const [form, setForm] = useState<Record<string, any>>(PRESETS[0].data);
+  const [result, setResult] = useState<CustomProspectResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState<SavedProspect[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('nba_lab_saved_prospects') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const compLevels = summary?.competition_levels || [
+    { key: 'hs_standard', label_en: 'High School (Standard Varsity)', label_zh: '高中校队（常规联赛）' },
+    { key: 'hs_elite', label_en: 'High School (Elite National / EYBL / Prep)', label_zh: '精英高中 / EYBL / 全美预科' },
+    { key: 'ote', label_en: 'Overtime Elite (OTE)', label_zh: 'Overtime Elite (OTE)' },
+    { key: 'ncaa_mid', label_en: 'NCAA Mid-Major', label_zh: 'NCAA 中小联盟' },
+    { key: 'ncaa_high', label_en: 'NCAA High-Major (Power Conferences)', label_zh: 'NCAA 强力联盟（Power 5）' },
+    { key: 'gleague', label_en: 'NBA G League', label_zh: 'NBA 发展联盟 (G League)' },
+    { key: 'euro_intl', label_en: 'EuroLeague / Top International', label_zh: '欧冠 / 顶级国际联赛' },
+    { key: 'nba', label_en: 'NBA (Direct / Hypothetical)', label_zh: 'NBA（直接输入 / 假设）' },
+  ];
+
+  const runEval = (payload = form) => setSubmitted({ ...payload });
+  useEffect(() => {
+    if (!submitted) return;
+    const sequence = ++request.current;
+    setResult(null);
+    setLoading(true);
+    api.evaluateProspect(submitted, model).then((response) => {
+      if (request.current === sequence) setResult(response);
+    }).catch(console.error).finally(() => {
+      if (request.current === sequence) setLoading(false);
+    });
+    return () => { request.current += 1; };
+  }, [model, submitted]);
+
+  const handleSave = () => {
+    if (!result) return;
+    const next: SavedProspect[] = [
+      {
+        id: String(Date.now()),
+        name: result.input_summary.name,
+        level: t(result.competition_label_en, result.competition_label_zh),
+        peakImpact: result.projection.peak_impact_projected,
+        nbaPpg: result.translated_rookie_stats.ppg,
+      },
+      ...saved,
+    ].slice(0, 8);
+    setSaved(next);
+    try {
+      localStorage.setItem('nba_lab_saved_prospects', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const updateField = (k: string, v: any) => setForm((prev) => ({ ...prev, [k]: v }));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-black text-white flex items-center gap-2">
+            <UserPlus className="w-5 h-5 text-amber-400" />
+            {t('Custom Prospect Evaluator (HS / NCAA / Int’l → NBA)', '自定义新秀评估器（高中 / NCAA / 国际 → NBA）')}
+          </h1>
+          <p className="inline-explanation text-xs text-slate-400 mt-0.5">
+            {t(
+              'Enter stats for any future prospect not yet in the NBA. We translate them to an NBA rookie baseline and project 10 years forward.',
+              '输入任意尚未进入 NBA 的球员数据（如高中生），模型会先换算至 NBA 新秀基准线，再预测未来 10 年发展轨迹。'
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <ModelPicker />
+          {PRESETS.map((pr) => (
+            <button
+              key={pr.name}
+              onClick={() => {
+                setForm(pr.data);
+                runEval(pr.data);
+              }}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-amber-400 text-[11px] font-semibold text-slate-200 cursor-pointer"
+            >
+              {t(pr.name, pr.name_zh)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Input Form */}
+        <fieldset disabled={import.meta.env.MODE === 'pages'} className="min-w-0 lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2">
+              <label className="text-[11px] text-slate-400">{t('Prospect Name', '球员姓名')}</label>
+              <input
+                value={form.name}
+                onChange={(e) => updateField('name', e.target.value)}
+                className="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"
+              />
+            </div>
+
+            <div className="col-span-2">
+              <label className="text-[11px] text-slate-400">{t('Competition Level', '当前联赛级别')}</label>
+              <select
+                value={form.competition_level}
+                onChange={(e) => updateField('competition_level', e.target.value)}
+                className="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"
+              >
+                {compLevels.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {t(c.label_en, c.label_zh)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[11px] text-slate-400">{t('Age', '年龄')}</label>
+              <input type="number" min={16} max={26} value={form.age} onChange={(e) => updateField('age', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-400">{t('Position', '位置')}</label>
+              <select value={form.pos_group} onChange={(e) => updateField('pos_group', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+                <option value="G">{t('Guard (G)', '后卫 (G)')}</option>
+                <option value="W">{t('Wing (W)', '侧翼 (W)')}</option>
+                <option value="B">{t('Big (B)', '内线 (B)')}</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-400">{t('Height (in)', '身高 (英寸)')}</label>
+              <input type="number" step={0.5} value={form.height_in} onChange={(e) => updateField('height_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-400">{t('Wingspan (in)', '臂展 (英寸)')}</label>
+              <InfoTip term="ape_index" />
+              <input type="number" step={0.5} value={form.wingspan_in} onChange={(e) => updateField('wingspan_in', Number(e.target.value))} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div className="col-span-2 flex items-center justify-between text-xs text-slate-400 border border-slate-700/60 bg-slate-900/50 rounded-lg px-3 py-2">
+              <span>{t('Ape Index (wingspan − height)', '臂展差（臂展 − 身高）')}</span>
+              <span className="font-mono font-semibold text-cyan-300 tabular-nums">{form.wingspan_in >= form.height_in ? '+' : ''}{(form.wingspan_in - form.height_in).toFixed(1)} {t('in', '英寸')}</span>
+            </div>
+          </div>
+
+          {/* Box Stats */}
+          <div className="border-t border-slate-800 pt-3">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              {t('Per-Game Stats & Shooting Splits', '场均基础数据与命中率')}
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {[
+                { k: 'ppg', l: 'PPG' }, { k: 'rpg', l: 'RPG' }, { k: 'apg', l: 'APG' },
+                { k: 'spg', l: 'SPG' }, { k: 'bpg', l: 'BPG' }, { k: 'tov', l: 'TOV' },
+                { k: 'fg_pct', l: 'FG%' }, { k: 'fg3_pct', l: '3P%' }, { k: 'ft_pct', l: 'FT%' },
+              ].map((f) => (
+                <div key={f.k}>
+                  <label className="text-[10px] text-slate-400">{f.l}</label>
+                  <input
+                    type="number"
+                    step={0.1}
+                    value={form[f.k]}
+                    onChange={(e) => updateField(f.k, Number(e.target.value))}
+                    className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white tabular-nums"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Scouting Sliders */}
+          <div className="border-t border-slate-800 pt-3 space-y-2.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {t('Scouting Trait Multipliers (1–10)', '球探天赋评分微调 (1–10)')}
+            </div>
+            {[
+              { k: 'athleticism', en: 'Athleticism', zh: '运动爆发力' },
+              { k: 'defense_versatility', en: 'Defense Versatility', zh: '防守换防弹性' },
+              { k: 'shot_creation', en: 'Self-Creation', zh: '自主创造投篮' },
+              { k: 'bbiq', en: 'Basketball IQ', zh: '球商与阅读' },
+            ].map((sl) => (
+              <div key={sl.k} className="space-y-0.5">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-300">{t(sl.en, sl.zh)}</span>
+                  <span className="font-mono font-bold text-amber-300">{form[sl.k]}</span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={10}
+                  step={0.5}
+                  value={form[sl.k]}
+                  onChange={(e) => updateField(sl.k, Number(e.target.value))}
+                  className="w-full accent-amber-400 cursor-pointer"
+                />
+              </div>
+            ))}
+          </div>
+
+          {import.meta.env.MODE !== 'pages' && <button
+            onClick={() => runEval()}
+            disabled={loading}
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Zap className="w-4 h-4" />
+            <span>{loading ? t('Projecting...', '预测计算中...') : t('Translate & Project NBA Career', '换算并预测未来 10 年 NBA 发展')}</span>
+          </button>}
+        </fieldset>
+
+        {/* Results Pane */}
+        <div className="lg:col-span-7 min-w-0 space-y-5">
+          {loading && !result ? (
+            <SkeletonLoader label={t('Running prospect translation and projection...', '正在换算新秀数据并计算预测...')} />
+          ) : !result ? (
+            <div className="rounded-2xl border border-dashed border-slate-700 bg-[#0c1322]/60 p-12 text-center space-y-3">
+              <UserPlus className="w-10 h-10 text-amber-400/60 mx-auto" />
+              <div className="text-sm text-slate-300 font-semibold">
+                {t('Click a preset above or submit your prospect stats to generate a full 10-year NBA projection.', '点击上方预设模板或提交自定义球员数据，即可生成完整 10 年 NBA 发展预测。')}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Input -> Translated NBA Rookie Bridge */}
+              <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs text-amber-400 font-bold uppercase tracking-wider">
+                      {t(result.competition_label_en, result.competition_label_zh)} → NBA Rookie Yr 1
+                    </div>
+                    <h2 className="text-lg font-black text-white">{result.input_summary.name}</h2>
+                  </div>
+                  <button
+                    onClick={handleSave}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer"
+                  >
+                    <BookmarkPlus className="w-3.5 h-3.5 text-cyan-400" />
+                    {t('Save to Tray', '加入对比栏')}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
+                  <div className="sm:col-span-5 rounded-xl bg-slate-900/70 border border-slate-800 p-3 grid grid-cols-3 gap-2 text-center tabular-nums">
+                    <div><div className="text-[10px] text-slate-400">PPG</div><div className="font-bold">{result.input_summary.ppg.toFixed(1)}</div></div>
+                    <div><div className="text-[10px] text-slate-400">RPG</div><div className="font-bold">{result.input_summary.rpg.toFixed(1)}</div></div>
+                    <div><div className="text-[10px] text-slate-400">APG</div><div className="font-bold">{result.input_summary.apg.toFixed(1)}</div></div>
+                    <div><div className="text-[10px] text-slate-400">FG%</div><div className="font-bold">{result.input_summary.fg_pct}%</div></div>
+                    <div><div className="text-[10px] text-slate-400">3P%</div><div className="font-bold">{result.input_summary.fg3_pct}%</div></div>
+                    <div><div className="text-[10px] text-slate-400">FT%</div><div className="font-bold">{result.input_summary.ft_pct}%</div></div>
+                  </div>
+                  <div className="sm:col-span-1 flex justify-center">
+                    <ArrowRight className="w-5 h-5 text-amber-400 rotate-90 sm:rotate-0" />
+                  </div>
+                  <div className="sm:col-span-5 rounded-xl bg-amber-500/10 border border-amber-500/35 p-3 grid grid-cols-3 gap-2 text-center tabular-nums">
+                    <div><div className="text-[10px] text-amber-200/80">NBA PPG</div><div className="font-black text-amber-300">{result.translated_rookie_stats.ppg.toFixed(1)}</div></div>
+                    <div><div className="text-[10px] text-amber-200/80">NBA RPG</div><div className="font-black text-amber-300">{result.translated_rookie_stats.rpg.toFixed(1)}</div></div>
+                    <div><div className="text-[10px] text-amber-200/80">NBA APG</div><div className="font-black text-amber-300">{result.translated_rookie_stats.apg.toFixed(1)}</div></div>
+                    <div><div className="text-[10px] text-amber-200/80">TS%</div><div className="font-black text-white">{result.translated_rookie_stats.ts_pct}%</div></div>
+                    <div><div className="text-[10px] text-amber-200/80">3P%</div><div className="font-black text-white">{result.translated_rookie_stats.fg3_pct}%</div></div>
+                    <div><div className="text-[10px] text-amber-200/80">Impact</div><div className="font-black text-emerald-300">{result.translated_rookie_stats.impact_score >= 0 ? '+' : ''}{result.translated_rookie_stats.impact_score.toFixed(1)}</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <ProjectionFanChart projection={result.projection} />
+
+              {/* Comps & Tiers */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 space-y-2.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    {t('Projected Career Tier Odds', '巅峰层级概率')}
+                  </div>
+                  {result.projection.tier_probabilities.map((tp) => (
+                    <div key={tp.tier} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span>{t(tp.label_en, tp.label_zh)}</span>
+                        <span className="font-mono font-bold" style={{ color: tp.color }}>{tp.probability.toFixed(1)}%</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${tp.probability}%`, backgroundColor: tp.color }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 space-y-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    {t('Top Historical NBA Comps', '最相似历史 NBA 轨迹')}
+                    <InfoTip term="comps" />
+                  </div>
+                  {result.projection.comps.slice(0, 5).map((c) => (
+                    <button
+                      key={c.player_id}
+                      onClick={() => onSelectPlayer(c.player_id)}
+                      className="lift-card w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-xs cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2 min-w-0 text-left">
+                        <PlayerAvatar playerId={c.player_id} src={c.headshot_url} name={c.full_name} size={28} />
+                        <span className="font-semibold text-white">{c.full_name} <span className="text-slate-400 font-normal">({c.comp_season_label})</span></span>
+                      </span>
+                      <span className="text-cyan-300 font-mono font-bold shrink-0">{c.similarity_pct}%</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Saved comparison tray */}
+          {saved.length > 0 && (
+            <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  {t('Saved Prospects Tray', '已保存新秀对比栏')}
+                </span>
+                <button
+                  onClick={() => {
+                    setSaved([]);
+                    localStorage.removeItem('nba_lab_saved_prospects');
+                  }}
+                  className="text-xs text-slate-500 hover:text-rose-400 flex items-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" /> {t('Clear', '清空')}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {saved.map((sp) => (
+                  <div key={sp.id} className="rounded-lg bg-slate-900/70 border border-slate-800 p-2.5 text-xs">
+                    <div className="font-bold text-white truncate">{sp.name}</div>
+                    <div className="text-[10px] text-slate-400 truncate">{sp.level}</div>
+                    <div className="mt-1 font-mono text-amber-300">
+                      Yr1 {sp.nbaPpg.toFixed(1)} PPG · Pk {sp.peakImpact >= 0 ? '+' : ''}{sp.peakImpact.toFixed(1)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

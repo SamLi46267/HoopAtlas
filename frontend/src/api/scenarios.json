@@ -1,0 +1,164 @@
+{
+  "prospects": [
+    {
+      "name": "5-Star HS Wing",
+      "name_zh": "五星高中全能侧翼",
+      "data": {
+        "name": "Future #1 HS Wing",
+        "competition_level": "hs_elite",
+        "age": 18,
+        "pos_group": "W",
+        "height_in": 80,
+        "wingspan_in": 85,
+        "weight_lbs": 210,
+        "mpg": 32,
+        "ppg": 25.4,
+        "rpg": 8.6,
+        "apg": 4.5,
+        "spg": 1.9,
+        "bpg": 1.3,
+        "tov": 2.7,
+        "fg_pct": 52,
+        "fg3_pct": 37.5,
+        "ft_pct": 81,
+        "fg3a": 5.5,
+        "athleticism": 9,
+        "defense_versatility": 8,
+        "shot_creation": 8.5,
+        "bbiq": 7.8
+      }
+    },
+    {
+      "name": "NCAA Floor General",
+      "name_zh": "NCAA 大一控球指挥官",
+      "data": {
+        "name": "One-and-Done PG",
+        "competition_level": "ncaa_high",
+        "age": 19,
+        "pos_group": "G",
+        "height_in": 75,
+        "wingspan_in": 78,
+        "weight_lbs": 192,
+        "mpg": 33,
+        "ppg": 16.5,
+        "rpg": 3.8,
+        "apg": 6.8,
+        "spg": 1.8,
+        "bpg": 0.3,
+        "tov": 2.4,
+        "fg_pct": 45.5,
+        "fg3_pct": 38,
+        "ft_pct": 84,
+        "fg3a": 5.2,
+        "athleticism": 7.5,
+        "defense_versatility": 6.8,
+        "shot_creation": 8,
+        "bbiq": 8.8
+      }
+    },
+    {
+      "name": "EuroLeague Stretch Big",
+      "name_zh": "欧冠空间型护框内线",
+      "data": {
+        "name": "Euro Stretch 5",
+        "competition_level": "euro_intl",
+        "age": 19,
+        "pos_group": "B",
+        "height_in": 84,
+        "wingspan_in": 89,
+        "weight_lbs": 235,
+        "mpg": 24,
+        "ppg": 12.8,
+        "rpg": 7.2,
+        "apg": 2.6,
+        "spg": 0.8,
+        "bpg": 1.9,
+        "tov": 1.7,
+        "fg_pct": 54,
+        "fg3_pct": 36.5,
+        "ft_pct": 79,
+        "fg3a": 3.2,
+        "athleticism": 7,
+        "defense_versatility": 7.8,
+        "shot_creation": 6.5,
+        "bbiq": 8.4
+      }
+    },
+    {
+      "name": "Varsity Rim Protector",
+      "name_zh": "高中校队护框蓝领中锋",
+      "data": {
+        "name": "HS Paint Anchor",
+        "competition_level": "hs_standard",
+        "age": 17,
+        "pos_group": "B",
+        "height_in": 83,
+        "wingspan_in": 88,
+        "weight_lbs": 225,
+        "mpg": 28,
+        "ppg": 17.5,
+        "rpg": 12.8,
+        "apg": 1.9,
+        "spg": 0.9,
+        "bpg": 4.1,
+        "tov": 2.1,
+        "fg_pct": 64,
+        "fg3_pct": 25,
+        "ft_pct": 63,
+        "fg3a": 0.8,
+        "athleticism": 7.8,
+        "defense_versatility": 7.2,
+        "shot_creation": 4.2,
+        "bbiq": 6.4
+      }
+    }
+  ],
+  "adjustments": [
+    {
+      "delta_fg3_pct": 8,
+      "delta_ts_pct": 5
+    },
+    {
+      "delta_apg": 2.5,
+      "delta_tov": -0.6
+    },
+    {
+      "delta_ts_pct": 6,
+      "delta_apg": 2,
+      "delta_stocks": 1
+    }
+  ],
+  "players": [
+    "5142718",
+    "5104157",
+    "3945274",
+    "1966",
+    "3975",
+    "3202",
+    "4594268",
+    "3112335",
+    "3032977",
+    "4278073",
+    "110",
+    "215",
+    "609",
+    "614",
+    "1722",
+    "2779",
+    "3456",
+    "6450",
+    "5142620",
+    "5174983",
+    "5175737",
+    "5041955",
+    "5082206",
+    "5041935",
+    "5095151",
+    "5101761",
+    "5149077"
+  ],
+  "models": [
+    "legacy",
+    "adaptive"
+  ]
+}

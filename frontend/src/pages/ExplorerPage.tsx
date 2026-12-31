@@ -1,0 +1,390 @@
+import { useEffect, useState } from 'react';
+import { ArrowUpDown, BadgeCheck, Search, Sparkles, TrendingUp } from 'lucide-react';
+import { api } from '../api/client';
+import type { PlayerRow, SummaryStats } from '../types';
+import { useLang } from '../i18n/LanguageContext';
+import { PlayerAvatar } from '../components/PlayerAvatar';
+import { NbaTierBadge } from '../components/NbaTierBadge';
+import { InfoTip } from '../components/InfoTip';
+import { SkeletonLoader } from '../components/SkeletonLoader';
+import { TableScroll } from '../components/TableScroll';
+
+interface ExplorerPageProps {
+  onSelectPlayer: (playerId: string, rookie?: boolean) => void;
+  summary: SummaryStats | null;
+}
+
+const FEATURED = [
+  { id: '5142718', name: 'AJ Dybantsa', tag_en: '2026 #1 Rookie', tag_zh: '2026 状元新秀', accent: 'from-amber-500/20 to-orange-500/5 border-amber-500/40' },
+  { id: '5104157', name: 'Victor Wembanyama', tag_en: 'Generational Big', tag_zh: '划时代怪兽', accent: 'from-cyan-500/20 to-sky-500/5 border-cyan-500/35' },
+  { id: '3945274', name: 'Luka Doncic', tag_en: 'Offensive Engine', tag_zh: '持球大核', accent: 'from-indigo-500/20 to-purple-500/5 border-indigo-500/35' },
+  { id: '1966', name: 'LeBron James', tag_en: '2003–27 Icon', tag_zh: '跨时代传奇', accent: 'from-emerald-500/20 to-teal-500/5 border-emerald-500/35' },
+  { id: '3975', name: 'Stephen Curry', tag_en: 'Gravity Goat', tag_zh: '空间天花板', accent: 'from-rose-500/20 to-amber-500/5 border-rose-500/35' },
+];
+
+export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
+  const { t } = useLang();
+  const [search, setSearch] = useState('');
+  const [season, setSeason] = useState<string>('');
+  const [posGroup, setPosGroup] = useState<string>('');
+  const [stableOnly, setStableOnly] = useState<boolean>(false);
+  const [rookiesOnly, setRookiesOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<string>('impact_score');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
+  const [page, setPage] = useState<number>(1);
+  const [rows, setRows] = useState<PlayerRow[]>([]);
+  const [total, setTotal] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const res = await api.getPlayers({
+          search,
+          season: season ? Number(season) : null,
+          pos_group: posGroup || undefined,
+          stable_starters_only: stableOnly,
+          rookies_only: rookiesOnly,
+          sort_by: sortBy,
+          order,
+          page,
+          limit: 25,
+        });
+        if (active) {
+          setRows(res.items);
+          setTotal(res.total);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [search, season, posGroup, stableOnly, rookiesOnly, sortBy, order, page]);
+
+  const toggleSort = (col: string) => {
+    if (sortBy === col) {
+      setOrder((o) => (o === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setSortBy(col);
+      setOrder('desc');
+    }
+    setPage(1);
+  };
+
+  const endYear = summary?.seasons_max ?? 2027;
+  const seasonCount = endYear - (summary?.seasons_min ?? 1991) + 1;
+  const seasonOptions = Array.from({ length: seasonCount }, (_, index) => endYear - index);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <div className="section-label">{import.meta.env.MODE === 'pages' ? t('Web edition · 1992–93 to 2026–27', '网页版 · 1992–93 至 2026–27') : t('Scouting database · 1990–91 to 2026–27', '球探数据库 · 1990–91 至 2026–27')}</div>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">{t('Player Explorer', '球员探索')}</h1>
+          <p className="inline-explanation text-sm text-slate-400 mt-1">{t('Search, filter and open any player’s career projection.', '搜索、筛选并打开任意球员的生涯预测。')}</p>
+        </div>
+        <span className="text-xs font-semibold text-cyan-300 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5">
+          {import.meta.env.MODE === 'pages' ? t('Selected players', '精选球员') : t('Local scouting data', '本地球探数据')}
+        </span>
+      </div>
+      {/* Hero Stats Banner */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="stat-card rounded-xl border border-slate-800 bg-[#0c1322] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            {t('Player-Seasons', '球员赛季记录')}
+          </div>
+          <div className="text-2xl font-black tabular-nums text-white mt-1">
+            {summary ? summary.total_player_seasons.toLocaleString() : '—'}
+          </div>
+          <div className="inline-explanation text-xs text-amber-400 mt-0.5">{summary?.season_range.replace(' to ', t(' to ', ' 至 ')) || '—'}</div>
+        </div>
+        <div className="stat-card rounded-xl border border-slate-800 bg-[#0c1322] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            {t('Unique Players', '收录球员总数')}
+          </div>
+          <div className="text-2xl font-black tabular-nums text-white mt-1">
+            {summary ? summary.total_players.toLocaleString() : '—'}
+          </div>
+          <div className="inline-explanation text-xs text-cyan-400 mt-0.5">{t(`${seasonCount} NBA Seasons`, `跨越 ${seasonCount} 个赛季`)}</div>
+        </div>
+        <div className="stat-card rounded-xl border border-slate-800 bg-[#0c1322] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            {t('Stable Starters Pool', '稳定首发匹配池')}
+            <InfoTip term="stable_starters" />
+          </div>
+          <div className="text-2xl font-black tabular-nums text-emerald-400 mt-1">
+            {summary ? summary.stable_starters.toLocaleString() : '—'}
+          </div>
+          <div className="inline-explanation text-xs text-slate-400 mt-0.5">{t('≥2 seasons, 26+ MPG', '≥2赛季场均26+分钟')}</div>
+        </div>
+        <div className="stat-card rounded-xl border border-slate-800 bg-[#0c1322] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            {t('Active Starters (26–27)', '现役首发 (26–27)')}
+          </div>
+          <div className="text-2xl font-black tabular-nums text-amber-300 mt-1">
+            {summary ? summary.active_starters.toLocaleString() : '—'}
+          </div>
+          <div className="inline-explanation text-xs text-slate-400 mt-0.5">{t('Includes top rookies', '含本季主力新秀')}</div>
+        </div>
+      </div>
+
+      {/* Featured Quick-Jump Cards */}
+      <div>
+        <div className="flex items-center gap-2 mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <span>{t('Featured Prospects & Benchmarks', '焦点新秀与历史标杆')}</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+          {FEATURED.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => onSelectPlayer(f.id)}
+              className={`lift-card group text-left rounded-xl border bg-gradient-to-br ${f.accent} p-3 flex items-center gap-3 transition-all cursor-pointer`}
+            >
+              <PlayerAvatar
+                playerId={f.id}
+                src={`https://a.espncdn.com/i/headshots/nba/players/full/${f.id}.png`}
+                name={f.name}
+                size={44}
+              />
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-white leading-tight group-hover:text-amber-300 transition-colors">
+                  {f.name}
+                </div>
+                <div className="text-xs text-slate-300 mt-0.5">{t(f.tag_en, f.tag_zh)}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder={import.meta.env.MODE === 'pages' ? t('Search the 27 featured players', '搜索 27 名精选球员') : t('Search any NBA player (e.g. AJ Dybantsa, Kobe, Jokic)...', '搜索任意 NBA 球员（如 AJ Dybantsa, Kobe, Jokic）...')}
+            aria-label={t('Search NBA players', '搜索 NBA 球员')}
+            className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
+          />
+        </div>
+
+        <select
+          value={season}
+          aria-label={t('Filter season', '筛选赛季')}
+          onChange={(e) => {
+            setSeason(e.target.value);
+            setPage(1);
+          }}
+          className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 cursor-pointer"
+        >
+          <option value="">{rookiesOnly ? t('Current season', '本赛季') : t('Latest Season', '各球员最新赛季')}</option>
+          {seasonOptions.map((yr) => (
+            <option key={yr} value={yr}>
+              {yr - 1}-{String(yr).slice(-2)}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={posGroup}
+          aria-label={t('Filter position', '筛选位置')}
+          onChange={(e) => {
+            setPosGroup(e.target.value);
+            setPage(1);
+          }}
+          className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 cursor-pointer"
+        >
+          <option value="">{t('All Positions', '全部位置')}</option>
+          <option value="G">{t('Guards (G)', '后卫 (G)')}</option>
+          <option value="W">{t('Wings (W)', '锋线侧翼 (W)')}</option>
+          <option value="B">{t('Bigs (B)', '内线 (B)')}</option>
+        </select>
+
+        <button type="button" aria-pressed={rookiesOnly} onClick={() => {
+          setRookiesOnly(!rookiesOnly);
+          setSortBy(rookiesOnly ? 'impact_score' : 'rookie_tier');
+          setOrder('desc');
+          setPage(1);
+        }} className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${rookiesOnly
+          ? 'bg-amber-400/10 border-amber-400/40 text-amber-300'
+          : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400/60'}`}>
+          {t('Rookie ladder', '新秀分级榜')}
+        </button>
+        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none px-2">
+          <input
+            type="checkbox"
+            checked={stableOnly}
+            onChange={(e) => {
+              setStableOnly(e.target.checked);
+              setPage(1);
+            }}
+            className="accent-amber-400"
+          />
+          {t('Stable Starters Only', '仅看稳定首发')}
+        </label>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-2xl border border-slate-800 bg-[#0c1322] overflow-hidden">
+        <TableScroll label={t('Player season statistics', '球员赛季数据')}>
+          <table className="w-full min-w-[1060px] text-sm">
+            <thead>
+              <tr className="border-b border-slate-800 bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400">
+                <th className="text-left px-4 py-3">{t('Player', '球员')}</th>
+                <th className="text-left px-2 py-3 whitespace-nowrap" aria-sort={sortBy !== 'rookie_tier' ? undefined : order === 'asc' ? 'ascending' : 'descending'}>
+                  {rookiesOnly ? (
+                    <button type="button" className="inline-flex items-center gap-1 cursor-pointer hover:text-amber-300" onClick={() => toggleSort('rookie_tier')}>
+                      {t('Rookie tier', '新秀等级')}
+                      <ArrowUpDown size={12} className={sortBy === 'rookie_tier' ? 'text-amber-400' : 'opacity-40'} />
+                    </button>
+                  ) : t('Tier', '等级')}
+                </th>
+                <th className="text-left px-2 py-3">{t('Season', '赛季')}</th>
+                <th className="text-center px-2 py-3">{t('Pos', '位置')}</th>
+                {[
+                  { k: 'age', en: 'Age', zh: '年龄' },
+                  { k: 'mpg', en: 'MPG', zh: '时间' },
+                  { k: 'ppg', en: 'PPG', zh: '得分' },
+                  { k: 'rpg', en: 'RPG', zh: '篮板' },
+                  { k: 'apg', en: 'APG', zh: '助攻' },
+                  { k: 'ts_pct', en: 'TS%', zh: '真实%' },
+                  { k: 'impact_score', en: 'Impact', zh: '影响力' },
+                ].map((col) => (
+                  <th
+                    key={col.k}
+                    onClick={() => toggleSort(col.k)}
+                    aria-sort={sortBy === col.k ? (order === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    className="text-right px-3 py-3 cursor-pointer hover:text-amber-300 select-none whitespace-nowrap"
+                  >
+                    <button type="button" className="inline-flex items-center gap-1 cursor-pointer">
+                      {t(col.en, col.zh)}
+                      <ArrowUpDown className={`w-3 h-3 ${sortBy === col.k ? 'text-amber-400' : 'opacity-40'}`} />
+                    </button>
+                    {col.k === 'ts_pct' && <InfoTip term="ts_pct" />}
+                    {col.k === 'impact_score' && <InfoTip term="impact_score" />}
+                  </th>
+                ))}
+                <th className="text-right px-4 py-3">{t('Action', '操作')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              {loading ? (
+                <tr>
+                  <td colSpan={12} className="text-center py-10 text-slate-400">
+                    <SkeletonLoader label={t('Loading player database...', '正在加载球员数据库...')} />
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={12} className="text-center py-10 text-slate-400">
+                    {t('No players matched your filters.', '未找到符合条件的球员。')}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((r) => (
+                  <tr
+                    key={`${r.player_id}-${r.season}`}
+                    onClick={() => onSelectPlayer(r.player_id, !!r.nba_tier?.rookie)}
+                    className="hover:bg-slate-800/45 transition-colors cursor-pointer"
+                  >
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2.5 max-w-[290px]">
+                        <PlayerAvatar playerId={r.player_id} src={r.headshot_url} name={r.full_name} size={32} />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-white truncate flex items-center gap-1.5">
+                            <span>{r.full_name}</span>
+                            {r.is_stable_starter && (
+                              <span title={t('Stable starter pool', '稳定首发匹配池')} className="text-emerald-300">
+                                <BadgeCheck size={14} aria-label={t('Stable starter pool', '稳定首发匹配池')} />
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate">
+                            {r.team || 'NBA'} {r.archetype_en ? `· ${t(r.archetype_en, r.archetype_zh || r.archetype_en)}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-2 py-2.5 min-w-[166px]"><NbaTierBadge tier={r.nba_tier} compact /></td>
+                    <td className="px-2 py-2.5 text-xs font-mono text-slate-300">{r.season_label}</td>
+                    <td className="px-2 py-2.5 text-center">
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                        {r.position}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-300">{r.age}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-300">{r.mpg.toFixed(1)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-white">{r.ppg.toFixed(1)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-300">{r.rpg.toFixed(1)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-300">{r.apg.toFixed(1)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-300">{(r.ts_pct * 100).toFixed(1)}%</td>
+                    <td
+                      className={`px-3 py-2.5 text-right tabular-nums font-bold ${
+                        r.impact_score >= 4.5
+                          ? 'text-amber-400'
+                          : r.impact_score >= 1.8
+                          ? 'text-emerald-400'
+                          : r.impact_score >= 0
+                          ? 'text-cyan-300'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {r.impact_score >= 0 ? '+' : ''}
+                      {r.impact_score.toFixed(1)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <button type="button" onClick={(event) => { event.stopPropagation(); onSelectPlayer(r.player_id, !!r.nba_tier?.rookie); }}
+                        aria-label={t(`Project ${r.full_name}`, `预测 ${r.full_name}`)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 cursor-pointer">
+                        <TrendingUp className="w-3.5 h-3.5" />
+                        {t('Project', '预测')}
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </TableScroll>
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800 text-xs text-slate-400">
+          <span>
+            {t(`Showing ${rows.length} of ${total} entries`, `当前显示 ${rows.length} / 共 ${total} 条`)}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer"
+            >
+              {t('Prev', '上一页')}
+            </button>
+            <span className="font-mono">{page}</span>
+            <button
+              disabled={page * 25 >= total}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer"
+            >
+              {t('Next', '下一页')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
