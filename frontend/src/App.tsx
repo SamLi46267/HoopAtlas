@@ -59,7 +59,7 @@ function AppInner() {
 
   const handleSelectPlayer = (playerId: string, rookieSeason = false) => {
     if (import.meta.env.MODE === 'pages' && !scenarios.players.includes(playerId)) {
-      window.alert(t('This player is outside the 27-player web edition. Open the full local app to explore their forecast.', '网页版仅包含 27 名精选球员。请在本地完整版中查看该球员的预测。'));
+      window.alert(t('This player is outside the web edition. Open the full local app to explore their forecast.', '网页版未收录该球员。请在本地完整版中查看该球员的预测。'));
       return;
     }
     setSelectedPlayerId(playerId);
@@ -79,7 +79,7 @@ function AppInner() {
     >
       {import.meta.env.MODE === 'pages' && !quizFocus && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-          <span>{t('Web edition · 27 players · Preset forecasts', '网页版 · 27 名精选球员 · 预设预测')}</span>
+          <span>{t(`Web edition · ${scenarios.players.length} players · Preset forecasts`, `网页版 · ${scenarios.players.length} 名精选球员 · 预设预测`)}</span>
           <a className="text-cyan-300 hover:underline" href="https://github.com/SamLi46267/hoopatlas#getting-started" target="_blank" rel="noopener noreferrer">
             {t('Get the full local app ↗', '获取本地完整版 ↗')}
           </a>

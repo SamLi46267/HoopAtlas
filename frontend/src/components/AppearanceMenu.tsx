@@ -4,14 +4,23 @@ import { useLang } from '../i18n/LanguageContext';
 import { ModelPicker } from './ForecastSettings';
 import { SettingsGuide } from './SettingsGuide';
 
-type Appearance = { theme: 'war-room' | 'slate'; density: 'comfortable' | 'compact'; explanations: boolean };
+const THEMES = [
+  ['war-room', 'Dark War-Room', '深色战术室', 'Rich midnight navy', '深邃午夜蓝'],
+  ['slate', 'Soft Slate', '柔和灰蓝', 'Softer contrast for long sessions', '柔和对比，适合长时间使用'],
+  ['forest', 'Courtside Pine', '球场松绿', 'Pine green and mint', '松针绿与薄荷青'],
+  ['ocean', 'Pacific Blue', '太平洋蓝', 'Deep ocean and sky blue', '深海蓝与晴空蓝'],
+  ['plum', 'After Hours', '夜幕紫', 'Dark plum and lilac', '深梅紫与丁香紫'],
+  ['clay', 'Red Rock', '赤岩红', 'Warm charcoal and coral', '暖炭灰与珊瑚橙'],
+] as const;
+
+type Appearance = { theme: typeof THEMES[number][0]; density: 'comfortable' | 'compact'; explanations: boolean };
 const STORAGE_KEY = 'nba_lab_appearance';
 
 function readAppearance(): Appearance {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     return {
-      theme: saved?.theme === 'slate' ? 'slate' : 'war-room',
+      theme: THEMES.find(([key]) => key === saved?.theme)?.[0] ?? 'war-room',
       density: saved?.density === 'compact' ? 'compact' : 'comfortable',
       explanations: saved?.explanations === true,
     };
@@ -33,11 +42,6 @@ export function AppearanceMenu() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance));
     } catch {}
   }, [appearance]);
-
-  const themes = [
-    { key: 'war-room', label: t('Dark War-Room', '深色战术室'), detail: t('Rich midnight navy', '深邃午夜蓝'), color: '#101a2b' },
-    { key: 'slate', label: t('Soft Slate', '柔和灰蓝'), detail: t('Softer contrast for long sessions', '柔和对比，适合长时间使用'), color: '#29394c' },
-  ] as const;
 
   return (
     <>
@@ -62,18 +66,18 @@ export function AppearanceMenu() {
         </div>
         <div className="space-y-2 mt-4" role="group" aria-label={t('Theme', '主题')}>
           <div className="section-label">{t('Theme', '主题')}</div>
-          {themes.map((theme) => (
-            <button key={theme.key} type="button" aria-pressed={appearance.theme === theme.key}
-              onClick={() => setAppearance((prev) => ({ ...prev, theme: theme.key }))}
-              className="appearance-option">
-              <span className="theme-swatch" style={{ backgroundColor: theme.color }} aria-hidden="true" />
-              <span className="flex-1 text-left">
-                <span className="block font-semibold text-sm">{theme.label}</span>
-                <span className="block text-xs text-slate-400">{theme.detail}</span>
-              </span>
-              {appearance.theme === theme.key && <Check className="w-4 h-4 text-amber-400" aria-hidden="true" />}
-            </button>
-          ))}
+          <div className="grid grid-cols-2 gap-2">
+            {THEMES.map(([key, en, zh, detailEn, detailZh]) => (
+              <button key={key} type="button" aria-pressed={appearance.theme === key}
+                title={t(detailEn, detailZh)}
+                onClick={() => setAppearance((prev) => ({ ...prev, theme: key }))}
+                className="appearance-option theme-option">
+                <span className="theme-swatch" data-theme={key} aria-hidden="true" />
+                <span className="text-xs font-semibold">{t(en, zh)}</span>
+                {appearance.theme === key && <Check size={14} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="mt-4 space-y-2" role="group" aria-label={t('Spacing density', '间距密度')}>
           <div className="section-label">{t('Spacing density', '间距密度')}</div>

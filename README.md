@@ -46,7 +46,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 
 ### Designed for long scouting sessions
 
-- English / 中文 language toggle, Dark War-Room and Soft Slate appearance modes, and comfortable or compact density.
+- English / 中文 language toggle and comfortable or compact density. **Settings → Theme** switches between Dark War-Room (default), Soft Slate, Courtside Pine, Pacific Blue, After Hours and Red Rock. The palette is saved in your browser; forecast and comparison colors keep their meanings.
 - Keyboard-friendly quick search (`Ctrl+K` / `Cmd+K`), responsive tables, loading skeletons, and clickable circled question marks that reveal bilingual explanations beside the relevant controls. Settings → Guide also offers inline explanations.
 - Quiz focus mode, optional auto-advance, question navigation, saved answers, playback controls, draggable order rankings, and keyboard shortcuts for choices and navigation.
 
@@ -54,11 +54,39 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 
 All images below are captured from the running HoopAtlas application, not concept mockups.
 
+### Three veterans near median Impact
+
+Open **Compare → Median Impact** to see Josh Giddey, Isaiah Stewart and Brandon Miller together. They are the three closest to the **−0.134 median Impact Score** among 212 players with at least three prior NBA seasons and 350 minutes in 2026–27. This is the full local cohort, not just the web roster. Similar overall scores can come from very different roles.
+
+| Player | Prior seasons | Impact | PPG | RPG | APG |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Josh Giddey | 5 | −0.141 | 10.5 | 6.8 | 9.0 |
+| Isaiah Stewart | 6 | −0.127 | 10.5 | 4.4 | 0.6 |
+| Brandon Miller | 3 | −0.155 | 19.9 | 4.7 | 3.2 |
+
+![The three veterans’ projected trajectories in Compare](docs/screenshots/median-veterans.jpg)
+
+<details>
+<summary>See Stewart and Miller in two different color themes</summary>
+
+![Isaiah Stewart’s ten-year forecast in Courtside Pine](docs/screenshots/stewart.jpg)
+
+![Brandon Miller’s ten-year forecast in After Hours](docs/screenshots/miller.jpg)
+
+</details>
+
 ### Player Explorer
 
 Search the NBA database, examine player portraits and compare season statistics.
 
 ![Player Explorer showing historical NBA coverage and sortable player statistics](docs/screenshots/explorer.jpg)
+
+<details>
+<summary>Preview Settings → Theme</summary>
+
+![The six theme swatches with Red Rock selected](docs/screenshots/themes.jpg)
+
+</details>
 
 ### Scoring Profile & Movement
 
@@ -74,7 +102,7 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 ## Getting Started
 
-[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 27 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), four prospect presets, career replays and the 100-question quiz. Quiz scoring and matching run on your device.
+[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), four prospect presets, career replays and the 100-question quiz. Quiz scoring and matching run on your device.
 
 Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync.
 

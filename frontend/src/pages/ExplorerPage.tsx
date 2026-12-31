@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpDown, BadgeCheck, Search, Sparkles, TrendingUp } from 'lucide-react';
 import { api } from '../api/client';
+import { players } from '../api/scenarios.json';
 import type { PlayerRow, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -176,7 +177,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder={import.meta.env.MODE === 'pages' ? t('Search the 27 featured players', '搜索 27 名精选球员') : t('Search any NBA player (e.g. AJ Dybantsa, Kobe, Jokic)...', '搜索任意 NBA 球员（如 AJ Dybantsa, Kobe, Jokic）...')}
+            placeholder={import.meta.env.MODE === 'pages' ? t(`Search the ${players.length} featured players`, `搜索 ${players.length} 名精选球员`) : t('Search any NBA player (e.g. AJ Dybantsa, Kobe, Jokic)...', '搜索任意 NBA 球员（如 AJ Dybantsa, Kobe, Jokic）...')}
             aria-label={t('Search NBA players', '搜索 NBA 球员')}
             className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
           />

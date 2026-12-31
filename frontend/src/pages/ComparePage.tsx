@@ -49,6 +49,11 @@ const PRESETS = [
     zh: '库里 vs 东契奇 vs 亚历山大',
     ids: ['3975', '3945274', '4278073'],
   },
+  {
+    en: 'Median Impact · Giddey, Stewart & Miller',
+    zh: '影响力中位组 · 吉迪、斯图尔特与米勒',
+    ids: ['4871145', '4432810', '4433287'],
+  },
 ];
 
 export function ComparePage({ onSelectPlayer }: ComparePageProps) {
