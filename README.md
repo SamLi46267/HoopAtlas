@@ -1,10 +1,16 @@
 <div align="center">
-  <h1>🏀 HoopAtlas</h1>
+  <a href="https://samli46267.github.io/HoopAtlas/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="frontend/src/assets/hoopatlas.png">
+      <img src="frontend/src/assets/hoopatlas.webp" width="96" height="96" alt="Open HoopAtlas — gold basketball with a blue network">
+    </picture>
+  </a>
+  <h1>HoopAtlas</h1>
   <h3>Map the game. Predict the future.</h3>
   <p><strong>Forecast player development. Discover historical comps. Read the floor.</strong></p>
   <p>React · TypeScript · FastAPI · SQLite · scikit-learn</p>
   <p>
-    <a href="https://samli46267.github.io/hoopatlas/">Open HoopAtlas</a> ·
+    <a href="https://samli46267.github.io/HoopAtlas/"><strong>Launch HoopAtlas</strong></a> ·
     <a href="#features">Features</a> ·
     <a href="#screenshots">Screenshots</a> ·
     <a href="#getting-started">Quickstart</a> ·
@@ -13,6 +19,10 @@
     <a href="#ai-agent-local-edition">AI Agent</a>
   </p>
 </div>
+
+**[Open the live app](https://samli46267.github.io/HoopAtlas/)** without installing anything. Click the gold basketball in the header to return to Explorer. The logo stays still when your device requests reduced motion.
+
+**[打开网页版](https://samli46267.github.io/HoopAtlas/)**，无需安装。点击顶部的金色篮球即可返回球员探索。开启系统的“减少动态效果”后，标志将保持静止。
 
 ![HoopAtlas showing Josh Giddey's ten-year scoring forecast and What-If Lab](docs/screenshots/median-projection.jpg)
 
@@ -105,9 +115,9 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 ## Getting Started
 
-[Open HoopAtlas](https://samli46267.github.io/hoopatlas/) for the GitHub Pages edition. It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
+[Open HoopAtlas](https://samli46267.github.io/HoopAtlas/) for the GitHub Pages edition. It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
 
-Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync.
+Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync. The loopback links below only work after you start the respective local servers.
 
 | Service | Local address |
 | --- | --- |
@@ -125,8 +135,8 @@ The repository includes the original question bank and portrait lookup catalog. 
 
 ### 1. Clone & Set Up the Backend (Windows PowerShell)
 ```powershell
-git clone https://github.com/SamLi46267/hoopatlas.git
-cd hoopatlas
+git clone https://github.com/SamLi46267/HoopAtlas.git
+cd HoopAtlas
 py -3.13 -m venv backend\.venv
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```

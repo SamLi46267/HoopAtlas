@@ -2,6 +2,8 @@ import { type ReactNode } from 'react';
 import { Activity, Bot, Compass, FlaskConical, GitCompare, Globe, LayoutDashboard, Search, UserPlus } from 'lucide-react';
 import { useLang } from '../i18n/LanguageContext';
 import { AppearanceMenu } from './AppearanceMenu';
+import mark from '../assets/hoopatlas.png';
+import animatedMark from '../assets/hoopatlas.webp';
 
 export type NavTab = 'explorer' | 'projection' | 'compare' | 'prospect' | 'quiz' | 'model' | 'agent';
 
@@ -36,7 +38,10 @@ export function Layout({ activeTab, onTabChange, onOpenSearch, focusMode = false
             className="flex items-center gap-2 cursor-pointer shrink-0"
             aria-label={t('HoopAtlas home', 'HoopAtlas 首页')}
           >
-            <img className="w-8 h-8" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" />
+            <picture className="shrink-0">
+              <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcSet={animatedMark} />
+              <img src={mark} width={40} height={40} alt="" />
+            </picture>
             <div className="font-bold text-sm tracking-tight text-white whitespace-nowrap">
               Hoop<span className="text-amber-400">Atlas</span>
             </div>

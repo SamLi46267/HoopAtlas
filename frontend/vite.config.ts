@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => ({
-  base: mode === 'pages' ? '/hoopatlas/' : '/',
+  base: mode === 'pages' ? '/HoopAtlas/' : '/',
   publicDir: mode === 'pages' ? false : 'public',
   plugins: [react(), tailwindcss()],
   build: {
