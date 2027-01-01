@@ -130,6 +130,16 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 **[Open the public GitHub Pages edition](https://samli46267.github.io/HoopAtlas/).** It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
 
+### Daily data updates · 每日数据更新
+
+**Public website.** GitHub Actions checks ESPN box scores for the current regular season every day at **08:17 UTC (16:17 Beijing time)**, even when your computer is off. GitHub can queue the job, and new games appear only after the source reports them. The job recalculates forecasts with the existing models, checks player coverage, statistics and forecast ranges, then publishes changed data to GitHub Pages. It checks the live player list and [data summary](https://samli46267.github.io/HoopAtlas/data/summary.json) against the published files. The summary's `last_sync_utc` marks the data snapshot, not every scheduled check. Unchanged data or failed validation leaves the previous snapshot in place.
+
+**Local edition.** Your local database is separate. Use **Model Lab → Sync Live 2026–27 Stats** or the current-season command in step 2 below to update it. Neither daily updates nor Live Sync retrain the models or refresh the separate tracking and replay archives.
+
+**公开网页版：** GitHub Actions 每天北京时间 **16:17** 检查 ESPN 当季常规赛数据，无需开机。任务可能排队，比赛数据以来源更新为准。系统用现有模型重新计算预测，核对球员名单、统计数据和预测区间后，仅发布有变化的数据，并与线上文件比对。若数据未变或校验失败，网站保留上一版。[数据摘要](https://samli46267.github.io/HoopAtlas/data/summary.json) 中的 `last_sync_utc` 是数据快照时间，并非每次检查的时间。
+
+**本地版：** 本地数据库不会自动跟随网站更新。请在模型实验室中手动同步，或使用下方第 2 步的当季更新命令。两种更新均不会重新训练模型，也不会更新独立的追踪数据和历史回测档案。
+
 ### Run HoopAtlas locally
 
 Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync. Complete the setup steps below, then keep both servers running. These addresses are shown for reference; they are not hosted on GitHub Pages.
