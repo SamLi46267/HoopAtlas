@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   CartesianGrid,
@@ -15,6 +15,9 @@ import { useLang } from '../i18n/LanguageContext';
 import { ChartTooltipCard, ProjectionBandDetails, TooltipValues } from './ChartTooltip';
 import { Explanation, InfoTip } from './InfoTip';
 import { ModelMix, useForecast } from './ForecastSettings';
+import { actualPoints, alignedComp, forecastPoints, type CareerSeason } from '../api/careerHistory';
+import { api } from '../api/client';
+import { CareerToggle } from './CareerToggle';
 
 const METRICS = [
   { key: 'impact_score', en: 'Impact Score', zh: '综合影响力', fmt: (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}` },
@@ -33,6 +36,10 @@ interface ProjectionFanChartProps {
   whatIfProjection?: ProjectionResponse | null;
   selectedMetric?: string;
   onMetricChange?: (metric: string) => void;
+  career?: CareerSeason[];
+  showCareer: boolean;
+  onCareerChange: (value: boolean) => void;
+  prospect?: boolean;
 }
 
 export function ProjectionFanChart({
@@ -41,6 +48,10 @@ export function ProjectionFanChart({
   whatIfProjection = null,
   selectedMetric,
   onMetricChange,
+  career,
+  showCareer,
+  onCareerChange,
+  prospect = false,
 }: ProjectionFanChartProps) {
   const { t } = useLang();
   const { labels } = useForecast();
@@ -48,63 +59,61 @@ export function ProjectionFanChart({
   const metric = selectedMetric ?? localMetric;
   const setMetric = onMetricChange ?? setLocalMetric;
   const meta = METRICS.find((m) => m.key === metric) || METRICS[0];
+  const compId = overlayComp?.player_id;
+  const [compCareer, setCompCareer] = useState<{ id: string; rows: CareerSeason[] } | null>(null);
+  useEffect(() => {
+    if (!showCareer || !compId) return;
+    let active = true;
+    api.getCareer(compId)
+      .then(rows => { if (active) setCompCareer({ id: compId, rows }); })
+      .catch(() => { if (active) setCompCareer({ id: compId, rows: [] }); });
+    return () => { active = false; };
+  }, [showCareer, compId]);
 
   const chartData = useMemo(() => {
-    const hist = projection.history.map((p) => {
-      const m = p.metrics[metric];
+    const observed = showCareer ? actualPoints(projection, career) : projection.history;
+    const actual = new Map(observed.map(point => [point.season, point]));
+    const forecasts = new Map(forecastPoints(projection, observed).map(point => [point.season, point]));
+    const compRows = showCareer && compCareer && compCareer.id === compId ? compCareer.rows : [];
+    const matchSeason = overlayComp?.comp_season;
+    const comp = overlayComp ? alignedComp(overlayComp, projection.current_season, metric, compRows) : new Map<number, number>();
+    const whatIf = new Map(whatIfProjection?.projection.map(point => [point.season, point.metrics[metric]?.median]));
+    const years = new Set([...actual.keys(), ...forecasts.keys()]);
+    if (showCareer) for (const year of comp.keys()) years.add(year);
+    return [...years].sort((a, b) => a - b).map(season => {
+      const observedPoint = actual.get(season);
+      const forecastPoint = forecasts.get(season);
+      const m = forecastPoint?.metrics[metric];
+      const future = forecastPoint?.is_projected === true;
+      const hasComp = comp.has(season);
+      const matchedYear = matchSeason == null ? null : matchSeason + season - projection.current_season;
+      const compPoint = compRows.find(point => point.season === matchedYear);
       return {
-        label: `${p.season_label} (${p.age})`,
-        shortLabel: `'${String(p.season).slice(-2)}`,
-        seasonLabel: p.season_label,
-        band: m,
-        survival: p.survival_rate,
-        age: p.age,
-        actual: m?.median ?? null,
-        median: p.season === projection.current_season ? m?.median ?? null : null,
-        bandBase: null as number | null,
-        bandRange: null as number | null,
+        season,
+        seasonLabel: `${season - 1}-${String(season).slice(-2)}`,
+        band: future ? m : undefined,
+        survival: forecastPoint?.survival_rate ?? 100,
+        age: observedPoint?.age ?? forecastPoint?.age,
+        actual: observedPoint?.metrics[metric]?.median ?? null,
+        median: m?.median ?? null,
+        bandBase: future ? m?.floor ?? null : null,
+        bandRange: future && m ? Math.max(0, m.ceiling - m.floor) : null,
         floor: m?.floor ?? null,
         ceiling: m?.ceiling ?? null,
-        compVal: p.season === projection.current_season && overlayComp ? overlayComp.base_stats[metric] ?? null : null,
-        whatIfVal: p.season === projection.current_season && whatIfProjection ? m?.median ?? null : null,
+        compVal: hasComp ? comp.get(season) : null,
+        compSeason: hasComp && matchedYear != null ? `${matchedYear - 1}-${String(matchedYear).slice(-2)}` : null,
+        compAge: compPoint?.age ?? (overlayComp && matchedYear != null ? overlayComp.comp_age + matchedYear - overlayComp.comp_season : null),
+        whatIfVal: whatIf.get(season) ?? (whatIfProjection && season === projection.current_season ? observedPoint?.metrics[metric]?.median ?? null : null),
       };
     });
-
-    const proj = projection.projection.map((p, idx) => {
-      const m = p.metrics[metric];
-      const flr = m?.floor ?? 0;
-      const ceil = m?.ceiling ?? 0;
-      const compPt = overlayComp?.trajectory?.find((tr) => tr.year_offset === idx + 1);
-      const wiPt = whatIfProjection?.projection?.[idx]?.metrics?.[metric];
-      return {
-        label: `${p.season_label} (${p.age})`,
-        shortLabel: `'${String(p.season).slice(-2)}`,
-        seasonLabel: p.season_label,
-        band: m,
-        survival: p.survival_rate,
-        age: p.age,
-        actual: null,
-        median: m?.median ?? null,
-        bandBase: flr,
-        bandRange: Math.max(0, ceil - flr),
-        floor: flr,
-        ceiling: ceil,
-        compVal: compPt ? compPt[metric] ?? null : null,
-        whatIfVal: wiPt ? wiPt.median ?? null : null,
-      };
-    });
-
-    return [...hist, ...proj];
-  }, [projection, metric, overlayComp, whatIfProjection]);
-
-  const splitLabel = `'${String(projection.current_season).slice(-2)}`;
+  }, [projection, metric, overlayComp, whatIfProjection, career, showCareer, compCareer, compId]);
 
   return (
     <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-white">
-            {t('10-Year Career Development Fan (Floor / Median / Ceiling)', '未来 10 年发展预测区间（下限 / 中位 / 上限）')}
+            {showCareer ? t('Career history & forecast', '完整生涯与预测') : t('10-Year Career Development Fan (Floor / Median / Ceiling)', '未来 10 年发展预测区间（下限 / 中位 / 上限）')}
             <InfoTip term="comps" />
           </h3>
           <p className="text-xs text-slate-400">
@@ -129,7 +138,8 @@ export function ProjectionFanChart({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <CareerToggle value={showCareer} onChange={onCareerChange} />
           {METRICS.map((m) => (
             <button
               key={m.key}
@@ -149,7 +159,7 @@ export function ProjectionFanChart({
       {!projection.web_approximation && <ModelMix projection={projection} metric={metric} />}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-        <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-slate-200" />{projection.web_approximation ? t('Translated rookie baseline', '换算新秀基准') : t('Actual', '实际')}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-slate-200" />{prospect ? t('Translated rookie baseline', '换算新秀基准') : t('Actual', '实际')}</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-4 h-2 rounded-sm bg-amber-500/30 border border-amber-500/70" />{projection.web_approximation ? t('Estimated range', '估计范围') : t('10th–90th percentile', '第10–90百分位')}</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-amber-400" />{t('Projected median', '预测中位')}</span>
         {overlayComp && <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-cyan-400" />{overlayComp.full_name}</span>}
@@ -158,11 +168,17 @@ export function ProjectionFanChart({
         {metric === 'impact_score' && <InfoTip term="impact_score" />}
         {metric === 'ts_pct' && <InfoTip term="ts_pct" />}
       </div>
+      {showCareer && prospect && <p className="text-xs text-slate-400">{t('Custom prospects have no recorded NBA history. Select a comp to see an observed career.', '自定义新秀没有 NBA 实战历史。选择相似球员以查看实际生涯。')}</p>}
+      {showCareer && overlayComp && <p role="status" className="text-xs text-cyan-300">
+        {!compCareer || compCareer.id !== compId ? t('Loading comp career…', '正在加载相似球员生涯…')
+          : compCareer.rows.length ? t('Comp seasons aligned at the matched season; hover for their actual season and age.', '相似球员以匹配赛季对齐；悬停查看实际赛季及年龄。')
+            : t('Full comp history unavailable; showing the available matched trajectory.', '暂无完整相似球员生涯；显示可用匹配轨迹。')}
+      </p>}
       <div className="w-full h-[310px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 10, right: 16, left: -4, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--lab-chart-grid)" />
-            <XAxis dataKey="shortLabel" tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }} stroke="var(--lab-chart-grid)" />
+            <XAxis dataKey="season" tickFormatter={year => `'${String(year).slice(-2)}`} tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }} stroke="var(--lab-chart-grid)" />
             <YAxis
               tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }}
               stroke="var(--lab-chart-grid)"
@@ -173,18 +189,18 @@ export function ProjectionFanChart({
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload as (typeof chartData)[number];
                 const extra = [];
-                if (row.actual != null) extra.push({ label: t('Actual', '实际'), value: meta.fmt(row.actual), color: '#e2e8f0' });
-                if (row.compVal != null) extra.push({ label: overlayComp?.full_name || t('Comp', '相似球员'), value: meta.fmt(row.compVal), color: '#38bdf8' });
+                if (row.actual != null) extra.push({ label: prospect ? t('Translated baseline', '换算基准') : t('Actual', '实际'), value: meta.fmt(row.actual), color: '#e2e8f0' });
+                if (row.compVal != null) extra.push({ label: `${overlayComp?.full_name || t('Comp', '相似球员')} · ${row.compSeason}`, value: meta.fmt(row.compVal) + (row.compAge != null ? t(` · Age ${row.compAge}`, ` · ${row.compAge} 岁`) : ''), color: '#38bdf8' });
                 if (row.whatIfVal != null) extra.push({ label: t('What-If median', '假设进化中位'), value: meta.fmt(row.whatIfVal), color: '#10b981' });
                 return (
-                  <ChartTooltipCard title={row.seasonLabel} subtitle={t(`Age ${row.age} · ${meta.en}`, `${row.age} 岁 · ${meta.zh}`)}>
-                    {row.actual == null && row.band && <ProjectionBandDetails band={row.band} survival={row.survival} format={meta.fmt} />}
+                  <ChartTooltipCard title={row.age == null ? t(`Aligned season ${row.seasonLabel}`, `对齐赛季 ${row.seasonLabel}`) : row.seasonLabel} subtitle={row.age == null ? t(meta.en, meta.zh) : t(`Age ${row.age} · ${meta.en}`, `${row.age} 岁 · ${meta.zh}`)}>
+                    {row.band && <ProjectionBandDetails band={row.band} survival={row.survival} format={meta.fmt} />}
                     {extra.length > 0 && <TooltipValues rows={extra} />}
                   </ChartTooltipCard>
                 );
               }}
             />
-            <ReferenceLine x={splitLabel} stroke="var(--lab-chart-axis)" strokeDasharray="4 4" />
+            <ReferenceLine x={projection.current_season} stroke="var(--lab-chart-axis)" strokeDasharray="4 4" />
             {/* Shaded 10th-90th band via stacked transparent base + range */}
             <Area type="monotone" dataKey="bandBase" stackId="fan" stroke="none" fill="transparent" isAnimationActive={false} />
             <Area type="monotone" dataKey="bandRange" stackId="fan" stroke="none" fill="#f59e0b" fillOpacity={0.18} isAnimationActive={false} />

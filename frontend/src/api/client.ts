@@ -1,4 +1,5 @@
 import { pagesApi } from './pages';
+import type { CareerSeason } from './careerHistory';
 import type {
   CompareResponse,
   CareerReplay,
@@ -60,6 +61,7 @@ export const liveApi = {
     );
   },
   getPlayer: (playerId: string) => request<PlayerDetailResponse>(`/api/players/${playerId}`),
+  getCareer: (playerId: string) => request<PlayerDetailResponse>(`/api/players/${encodeURIComponent(playerId)}`).then(detail => detail.seasons as CareerSeason[]),
   getPlayerProjection: (playerId: string, model: ForecastModel = 'legacy', rookie = false) =>
     request<ProjectionResponse>(`/api/players/${playerId}/projection?model=${model}&rookie=${rookie}`),
   runWhatIf: (

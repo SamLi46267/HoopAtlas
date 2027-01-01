@@ -130,6 +130,12 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 **[Open the public GitHub Pages edition](https://samli46267.github.io/HoopAtlas/).** It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
 
+### Career charts · 生涯图表
+
+In **Projection**, **Compare**, and **Prospect**, switch **Forecast / Full career** to see all available NBA season statistics alongside the forecast. Solid lines identify observed seasons; dashed lines identify predicted values. Historical comps can overlay their recorded career aligned to the matched season. Custom prospects have a translated rookie baseline, not invented NBA history.
+
+在 **预测**、**对比** 和 **新秀** 页面切换 **预测 / 完整生涯**，可同时查看已有 NBA 赛季数据与未来预测；实线代表实际赛季，虚线代表预测。相似球员的生涯曲线按匹配赛季对齐；自定义新秀仅有换算的新秀基准，不虚构 NBA 历史。
+
 ### Daily data updates · 每日数据更新
 
 **Public website.** GitHub Actions checks ESPN box scores for the current regular season every day at **08:17 UTC (16:17 Beijing time)**, even when your computer is off. GitHub can queue the job, and new games appear only after the source reports them. The job recalculates forecasts with the existing models, checks player coverage, statistics and forecast ranges, then publishes changed data to GitHub Pages. It checks the live player list and [data summary](https://samli46267.github.io/HoopAtlas/data/summary.json) against the published files. The summary's `last_sync_utc` marks the data snapshot, not every scheduled check. Unchanged data or failed validation leaves the previous snapshot in place.

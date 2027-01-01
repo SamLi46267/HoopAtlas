@@ -1,6 +1,7 @@
 import type { liveApi } from './client';
 import type { CareerReplay, PlayerRow, PlayerDetailResponse, ProjectionResponse, CustomProspectResponse, QuizDataResponse } from '../types';
 import { adjustments, prospects } from './scenarios.json';
+import type { CareerSeason } from './careerHistory';
 
 async function read<T>(name: string): Promise<T> {
   if (!/^[\w-]+$/.test(name)) throw new Error('Invalid dataset');
@@ -12,6 +13,7 @@ async function read<T>(name: string): Promise<T> {
 type Season = PlayerRow & { latest_season: number };
 const tiers = ['developing', 'rotation', 'starter', 'standout', 'elite'];
 let roster: Season[] | undefined;
+let careers: Record<string, CareerSeason[]> | undefined;
 const player = (id: string) => read<PlayerDetailResponse>(id);
 const forecast = (id: string, model = 'legacy', rookie = false) =>
   read<ProjectionResponse>(id + '-' + model + (rookie ? '-rookie' : ''));
@@ -45,12 +47,16 @@ export const pagesApi: typeof liveApi = {
     return { total: matches.length, page, limit, items: matches.slice((page - 1) * limit, page * limit) };
   },
   getPlayer: player,
+  async getCareer(id) {
+    careers ??= await read<Record<string, CareerSeason[]>>('careers');
+    return careers[id] ?? [];
+  },
   getPlayerProjection: forecast,
   async comparePlayers(ids, model, rookie) {
     const players = await Promise.all(ids.map(async id => {
       const [detail, projection] = await Promise.all([player(id), forecast(id, model, rookie)]);
       const latest_season = detail.seasons.find(row => row.season === projection.current_season)!;
-      return { player: detail.player, dna: detail.dna, projection, latest_season };
+      return { player: detail.player, dna: detail.dna, projection, latest_season, career: detail.seasons as CareerSeason[] };
     }));
     return { players };
   },

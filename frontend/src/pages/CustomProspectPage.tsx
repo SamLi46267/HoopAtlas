@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ModelPicker, useForecast } from '../components/ForecastSettings';
 import { ArrowRight, BookmarkPlus, Trash2, UserPlus, Zap } from 'lucide-react';
 import { api } from '../api/client';
-import type { CustomProspectResponse, SummaryStats } from '../types';
+import type { CustomProspectResponse, HistoricalComp, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { ProjectionFanChart } from '../components/ProjectionFanChart';
 import { Explanation, InfoTip } from '../components/InfoTip';
@@ -32,6 +32,10 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
   const [submitted, setSubmitted] = useState<Record<string, any> | null>(import.meta.env.MODE === 'pages' ? PRESETS[0].data : null);
   const [form, setForm] = useState<Record<string, any>>(PRESETS[0].data);
   const [result, setResult] = useState<CustomProspectResponse | null>(null);
+  const [showCareer, setShowCareer] = useState(false);
+  const [selectedComp, setSelectedComp] = useState<HistoricalComp | null>(null);
+  const overlayComp = result?.projection.comps.find(comp =>
+    comp.player_id === selectedComp?.player_id && comp.comp_season === selectedComp.comp_season) ?? null;
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<SavedProspect[]>(() => {
@@ -320,7 +324,8 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
                 </div>
               </div>
 
-              <ProjectionFanChart projection={result.projection} />
+              <ProjectionFanChart projection={result.projection} prospect overlayComp={overlayComp}
+                showCareer={showCareer} onCareerChange={setShowCareer} />
 
               {/* Comps & Tiers */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -345,19 +350,24 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
                     {result.projection.web_approximation ? t('Estimated Historical NBA Comps', '近似历史 NBA 对比') : t('Top Historical NBA Comps', '最相似历史 NBA 轨迹')}
                     <InfoTip term="comps" />
                   </div>
-                  {result.projection.comps.slice(0, 5).map((c) => (
-                    <button
-                      key={c.player_id}
-                      onClick={() => onSelectPlayer(c.player_id)}
-                      className="lift-card w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-xs cursor-pointer"
-                    >
+                  {result.projection.comps.slice(0, 5).map((c) => {
+                    const active = overlayComp === c;
+                    return <div key={`${c.player_id}-${c.comp_season}`}
+                      className={`lift-card w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-xs ${active ? 'border-cyan-400 bg-cyan-500/15' : 'border-transparent bg-slate-900/60'}`}>
+                    <button type="button" aria-pressed={active}
+                      aria-label={t(`Toggle career overlay for ${c.full_name}`, `切换 ${c.full_name} 生涯曲线`)}
+                      onClick={() => { setSelectedComp(active ? null : c); if (!active) setShowCareer(true); }}
+                      className="flex flex-1 items-center justify-between gap-2 min-w-0 cursor-pointer">
                       <span className="flex items-center gap-2 min-w-0 text-left">
                         <PlayerAvatar playerId={c.player_id} src={c.headshot_url} name={c.full_name} size={28} />
                         <span className="font-semibold text-white">{c.full_name} <span className="text-slate-400 font-normal">({c.comp_season_label})</span></span>
                       </span>
                       <span className="text-cyan-300 font-mono font-bold shrink-0">{c.similarity_pct}%</span>
                     </button>
-                  ))}
+                    <button type="button" onClick={() => onSelectPlayer(c.player_id)} className="shrink-0 text-slate-400 hover:text-amber-300 underline cursor-pointer">
+                      {t('View', '查看')}
+                    </button>
+                  </div>})}
                 </div>
               </div>
             </>

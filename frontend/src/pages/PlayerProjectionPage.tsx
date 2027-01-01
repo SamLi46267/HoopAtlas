@@ -15,6 +15,7 @@ import { TableScroll } from '../components/TableScroll';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { SeriesTooltip } from '../components/ChartTooltip';
 import { AgentReviewButton, type ReviewHandler } from '../components/AgentReviewButton';
+import type { CareerSeason } from '../api/careerHistory';
 
 interface PlayerProjectionPageProps {
   playerId: string | null;
@@ -36,6 +37,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
   const [detail, setDetail] = useState<PlayerDetailResponse | null>(null);
   const [proj, setProj] = useState<ProjectionResponse | null>(null);
   const [metric, setMetric] = useState('impact_score');
+  const [showCareer, setShowCareer] = useState(false);
   const [whatIfProj, setWhatIfProj] = useState<ProjectionResponse | null>(null);
   const [whatIfAdjustments, setWhatIfAdjustments] = useState<Record<string, number> | null>(null);
   const [overlayComp, setOverlayComp] = useState<HistoricalComp | null>(null);
@@ -178,7 +180,8 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
 
       {/* Main Projection Fan Chart (with optional Comp & What-If overlays) */}
       <ProjectionFanChart projection={proj} overlayComp={overlayComp} whatIfProjection={whatIfProj}
-        selectedMetric={metric} onMetricChange={setMetric} />
+        selectedMetric={metric} onMetricChange={setMetric} career={detail.seasons as CareerSeason[]}
+        showCareer={showCareer} onCareerChange={setShowCareer} />
 
       {/* Interactive What-If Development Simulator */}
       <WhatIfPanel
@@ -355,7 +358,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
         {!proj.comps.length && <p className="text-sm text-slate-400">{t('No earlier comparable seasons in the research window.', '研究区间内暂无更早的相似赛季。')}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {proj.comps.map((c) => {
-            const active = overlayComp?.player_id === c.player_id;
+            const active = overlayComp?.player_id === c.player_id && overlayComp.comp_season === c.comp_season;
             return (
               <div
                 key={`${c.player_id}-${c.comp_season}`}

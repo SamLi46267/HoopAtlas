@@ -51,6 +51,7 @@ def export_prospect_web(output):
         "baseline": {key: value for key, value in baseline.items() if key.startswith(("avg_", "std_"))},
         "metrics": METRICS,
     })
+    comp_ids = set()
     for model in ("legacy", "adaptive"):
         samples, comps = [], {}
         for index, payload in enumerate(profiles(), 1):
@@ -58,6 +59,7 @@ def export_prospect_web(output):
             projection = result["projection"]
             refs = []
             for comp in projection["comps"]:
+                comp_ids.add(comp["player_id"])
                 ref = f'{comp["player_id"]}-{comp["comp_season"]}'
                 if ref not in comps:
                     comps[ref] = {**comp, "trajectory": []}
@@ -74,6 +76,7 @@ def export_prospect_web(output):
             if index % 24 == 0:
                 print(f"{model}: {index} synthetic profiles", flush=True)
         save("prospect-web-" + model, {"samples": samples, "comps": comps})
+    return comp_ids
 
 
 if __name__ == "__main__":

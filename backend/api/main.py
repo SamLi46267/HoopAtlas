@@ -352,6 +352,7 @@ def compare_players(req: CompareRequest, model: ForecastModel = "legacy", rookie
                 "latest_season": seasons[-1],
                 "dna": _format_dna(dna_row),
                 "projection": proj,
+                "career": _fetch_player_and_seasons(pid)[1] if rookie else seasons,
             }
         )
     return {"players": results}

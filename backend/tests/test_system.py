@@ -85,6 +85,15 @@ def test_compare_endpoint():
     assert len(body["players"]) == 3
     for entry in body["players"]:
         assert len(entry["projection"]["projection"]) == 10
+        assert entry["career"][-1]["season"] == entry["projection"]["current_season"]
+
+
+def test_rookie_comparison_includes_observed_career():
+    response = client.post("/api/compare?rookie=true", json={"player_ids": ["3202"]})
+    assert response.status_code == 200
+    entry = response.json()["players"][0]
+    assert entry["career"][0]["season"] == entry["projection"]["current_season"]
+    assert entry["career"][-1]["season"] > entry["projection"]["current_season"]
 
 
 def test_custom_prospect_translation_monotonicity():

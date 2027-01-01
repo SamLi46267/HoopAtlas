@@ -316,6 +316,7 @@ export interface CompareEntry {
   latest_season: Record<string, any>;
   dna?: PlayerDetailResponse['dna'];
   projection: ProjectionResponse;
+  career?: import('../api/careerHistory').CareerSeason[];
 }
 
 export interface CompareResponse {

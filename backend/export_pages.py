@@ -1,6 +1,7 @@
 """Export the read-only GitHub Pages edition from a prepared local installation."""
 import json
 import sys
+from contextlib import closing
 from pathlib import Path
 
 from fastapi import Response
@@ -10,9 +11,23 @@ from api.schemas import CustomProspectRequest, WhatIfRequest
 from ml.nba_tiers import career_tier
 from ml.playstyle import starter_pool
 from export_prospect_web import export_prospect_web
+from data.research import research_connection
+from ml.features import TARGETS
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = json.loads((ROOT / "frontend/src/api/scenarios.json").read_text(encoding="utf8"))
+
+
+def career_histories(player_ids):
+    careers = {}
+    with closing(research_connection()) as conn:
+        for row in conn.execute(
+            "SELECT player_id, season, age, " + ", ".join(TARGETS)
+            + " FROM player_seasons WHERE season >= 1990 ORDER BY player_id, season"
+        ):
+            if row["player_id"] in player_ids:
+                careers.setdefault(row["player_id"], []).append({key: row[key] for key in ("season", "age", *TARGETS)})
+    return careers
 
 
 def export(output):
@@ -20,9 +35,16 @@ def export(output):
     (output.parent / "favicon.svg").write_bytes((ROOT / "frontend/public/favicon.svg").read_bytes())
     (output.parent / ".nojekyll").touch()
 
+    comp_ids = set(SCENARIOS["players"])
+
     def save(name, value):
         target = output / (name + ".json")
         target.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf8")
+        if name.startswith("prospects-"):
+            for prospect in value:
+                comp_ids.update(comp["player_id"] for comp in prospect["projection"]["comps"])
+        elif isinstance(value, dict) and "projection" in value and "comps" in value:
+            comp_ids.update(comp["player_id"] for comp in value["comps"])
 
     save("questions", main.load_questions())
     save("starters", {"pool": starter_pool(), "labels": main.DIM_LABELS})
@@ -38,7 +60,7 @@ def export(output):
             main.evaluate_prospect(CustomProspectRequest(**preset["data"]), model)
             for preset in SCENARIOS["prospects"]
         ])
-    export_prospect_web(output)
+    comp_ids.update(export_prospect_web(output))
 
     rows = []
     for player_id in SCENARIOS["players"]:
@@ -76,6 +98,7 @@ def export(output):
                     what_if = main.player_what_if(player_id, WhatIfRequest(**adjustments), model, rookie)
                     save(f"{name}-{preset}", what_if)
     save("players", rows)
+    save("careers", career_histories(comp_ids))
     summary = main.stats_summary(Response())
     summary.update(total_player_seasons=len(rows), total_players=len(SCENARIOS["players"]),
                    seasons_min=min(row["season"] for row in rows))
