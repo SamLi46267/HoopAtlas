@@ -10,19 +10,30 @@
   <p><strong>Forecast player development. Discover historical comps. Read the floor.</strong></p>
   <p>React · TypeScript · FastAPI · SQLite · scikit-learn</p>
   <p>
-    <a href="https://samli46267.github.io/HoopAtlas/"><strong>Launch HoopAtlas</strong></a> ·
+    <a href="https://samli46267.github.io/HoopAtlas/"><strong>Open Public Website</strong></a> ·
     <a href="#features">Features</a> ·
     <a href="#screenshots">Screenshots</a> ·
-    <a href="#getting-started">Quickstart</a> ·
+    <a href="#run-hoopatlas-locally">Local Installation</a> ·
     <a href="#hoopatlas-omni-research-models">Models</a> ·
     <a href="#career-replay">Career Replay</a> ·
     <a href="#ai-agent-local-edition">AI Agent</a>
   </p>
 </div>
 
-**[Open the live app](https://samli46267.github.io/HoopAtlas/)** without installing anything. Click the gold basketball in the header to return to Explorer. The logo stays still when your device requests reduced motion.
+## Choose Your Edition
 
-**[打开网页版](https://samli46267.github.io/HoopAtlas/)**，无需安装。点击顶部的金色篮球即可返回球员探索。开启系统的“减少动态效果”后，标志将保持静止。
+| **Public Web Edition · GitHub Pages** | **Full Local Edition · Self-hosted** |
+| --- | --- |
+| **[Open HoopAtlas now](https://samli46267.github.io/HoopAtlas/)** | **[Follow the local installation guide](#run-hoopatlas-locally)** |
+| Anyone can open it online. No installation or local servers required. | Runs on your own computer after installation and server startup. |
+| 30 featured players, built-in forecasts and What-If presets, comparisons, career replay, editable prospects and the 100-question playbook. | Full player database, all installed ML models, live inference, advanced What-If controls, data refresh and AI Agent integration. |
+
+> [!IMPORTANT]
+> `http://127.0.0.1:5173` and `http://127.0.0.1:8000/docs` are **local-only addresses, not public websites**. They do not open unless the corresponding servers are running on your device. If you just want to try HoopAtlas, use the public GitHub Pages link above.
+
+**[公开网页版](https://samli46267.github.io/HoopAtlas/)**：无需安装，任何人均可在线访问。**[完整本地版](#run-hoopatlas-locally)**：需安装并启动前后端服务；`127.0.0.1` 仅指你自己的设备，不是公开网址。
+
+Click the gold basketball in the header to return to Explorer. The logo stays still when your device requests reduced motion. 点击顶部的金色篮球即可返回球员探索；开启系统的“减少动态效果”后，标志将保持静止。
 
 ![HoopAtlas showing Josh Giddey's ten-year scoring forecast and What-If Lab](docs/screenshots/median-projection.jpg)
 
@@ -36,7 +47,7 @@ Rather than presenting a single predicted stat line, HoopAtlas lets you explore 
 
 **中文简介：** HoopAtlas 是一款本地运行的篮球球探与球员发展分析平台，集成历史数据、机器学习预测、球员对比、投篮区域分析和 100 道互动战术题，支持中英文切换。
 
-### At a glance
+### Full local edition at a glance
 
 | 17,478 | 3,275 | 686 | 100 | 24 |
 | :---: | :---: | :---: | :---: | :---: |
@@ -115,14 +126,18 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 ## Getting Started
 
-[Open HoopAtlas](https://samli46267.github.io/HoopAtlas/) for the GitHub Pages edition. It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
+### Open the public website (no installation)
 
-Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync. The loopback links below only work after you start the respective local servers.
+**[Open the public GitHub Pages edition](https://samli46267.github.io/HoopAtlas/).** It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
 
-| Service | Local address |
-| --- | --- |
-| Web application | [http://127.0.0.1:5173](http://127.0.0.1:5173) |
-| FastAPI interactive docs | [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
+### Run HoopAtlas locally
+
+Run the full React and FastAPI app locally for the entire player database, every forecast model, custom inputs and live sync. Complete the setup steps below, then keep both servers running. These addresses are shown for reference; they are not hosted on GitHub Pages.
+
+| Local service | Address | Available after |
+| --- | --- | --- |
+| Web application | `http://127.0.0.1:5173` | Steps 4 and 5 (both servers running) |
+| FastAPI interactive docs | `http://127.0.0.1:8000/docs` | Step 4 (backend running) |
 
 ### Prerequisites
 
@@ -170,7 +185,7 @@ npm.cmd ci
 npm.cmd run dev -- --port 5173 --host 127.0.0.1
 ```
 
-Open [HoopAtlas in your browser](http://127.0.0.1:5173).
+**Only after both local servers have started:** open [your local HoopAtlas instance](http://127.0.0.1:5173). If the browser shows a connection error, check that the frontend and backend terminals are still running. For instant online access instead, [open the public website](https://samli46267.github.io/HoopAtlas/).
 
 ### 6. Run Tests & Production Build
 
