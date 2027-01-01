@@ -26,7 +26,7 @@
 
 ![HoopAtlas showing Josh Giddey's ten-year scoring forecast and What-If Lab](docs/screenshots/median-projection.jpg)
 
-<p align="center"><em>Josh Giddey · Five prior NBA seasons · 10.5 PPG, 6.8 RPG, 9.0 APG. His Impact of −0.141 ranks 106th of 212 current-season veterans with at least three prior seasons and 350 minutes (cohort median −0.134). Full local edition, Legacy Hybrid with a shooting-improvement scenario; not a guaranteed outcome.</em></p>
+<p align="center"><em>Josh Giddey · Five prior NBA seasons · 10.5 PPG, 6.8 RPG, 9.0 APG. His Impact of −0.141 ranks 106th of 212 current-season veterans with at least three prior seasons and 350 minutes (cohort median −0.134). GitHub Pages edition, Legacy Hybrid with a shooting-improvement preset; not a guaranteed outcome.</em></p>
 
 ## Introduction
 
@@ -65,7 +65,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 
 ## Screenshots
 
-All images below are captured from the running HoopAtlas application, not concept mockups.
+All screenshots show the live [GitHub Pages edition](https://samli46267.github.io/HoopAtlas/) with the new animated HoopAtlas logo. The local edition includes the full player database and additional development controls.
 
 ### Three veterans near median Impact
 
@@ -92,7 +92,7 @@ Open **Compare → Median Impact** to see Josh Giddey, Isaiah Stewart and Brando
 
 Search the NBA database, examine player portraits and compare season statistics.
 
-![Player Explorer showing historical NBA coverage and sortable player statistics](docs/screenshots/explorer.jpg)
+![Player Explorer showing the 30-player web roster, player portraits and sortable season statistics](docs/screenshots/explorer.jpg)
 
 <details>
 <summary>Preview Settings → Theme</summary>
