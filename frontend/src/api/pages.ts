@@ -18,6 +18,19 @@ const player = (id: string) => read<PlayerDetailResponse>(id);
 const forecast = (id: string, model = 'legacy', rookie = false) =>
   read<ProjectionResponse>(id + '-' + model + (rookie ? '-rookie' : ''));
 
+const prospectCache = new Map<string, Promise<unknown>>();
+function readProspect<T>(name: string): Promise<T> {
+  let pending = prospectCache.get(name);
+  if (!pending) {
+    pending = read<T>(name).catch(error => {
+      prospectCache.delete(name);
+      throw error;
+    });
+    prospectCache.set(name, pending);
+  }
+  return pending as Promise<T>;
+}
+
 export const pagesApi: typeof liveApi = {
   getSummary: () => read('summary'),
   getResearch: () => read('research'),
@@ -70,7 +83,7 @@ export const pagesApi: typeof liveApi = {
     const index = prospects.findIndex(preset =>
       Object.entries(preset.data).every(([key, value]) => key === 'name' || payload[key] === value)
       && payload.fga == null && payload.fta == null);
-    const templates = await read<CustomProspectResponse[]>('prospects-' + model);
+    const templates = await readProspect<CustomProspectResponse[]>('prospects-' + model);
     if (index >= 0) {
       const template = templates[index];
       const name = String(payload.name || template.input_summary.name).trim() || template.input_summary.name;
@@ -79,8 +92,8 @@ export const pagesApi: typeof liveApi = {
     }
     const { estimateProspect } = await import('./prospectWeb');
     const [translation, references] = await Promise.all([
-      read<import('./prospectWeb').TranslationData>('prospect-translation'),
-      read<import('./prospectWeb').ForecastSamples>('prospect-web-' + model),
+      readProspect<import('./prospectWeb').TranslationData>('prospect-translation'),
+      readProspect<import('./prospectWeb').ForecastSamples>('prospect-web-' + model),
     ]);
     return estimateProspect(payload, model, translation, references, templates[0]);
   },

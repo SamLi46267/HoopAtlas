@@ -134,7 +134,11 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 In **Projection**, **Compare**, and **Prospect**, switch **Forecast / Full career** to see all available NBA season statistics alongside the forecast. Solid lines identify observed seasons; dashed lines identify predicted values. Historical comps can overlay their recorded career aligned to the matched season. Custom prospects have a translated rookie baseline, not invented NBA history.
 
+In **Prospect**, editing stats or scouting traits automatically refreshes rookie estimates, the career forecast, tier odds and historical comps after a brief pause (350 ms). The previous result stays visible until the update completes. The manual **Translate & Project** button remains available; invalid inputs do not trigger inference. The public web edition uses reference-based estimates, while the local edition uses the selected installed model.
+
 在 **预测**、**对比** 和 **新秀** 页面切换 **预测 / 完整生涯**，可同时查看已有 NBA 赛季数据与未来预测；实线代表实际赛季，虚线代表预测。相似球员的生涯曲线按匹配赛季对齐；自定义新秀仅有换算的新秀基准，不虚构 NBA 历史。
+
+在 **新秀** 页面修改数据或球探评分后，停顿 350 毫秒即自动更新新秀数据、预测曲线、层级概率与历史相似球员。更新期间保留上次结果，也可手动点击预测按钮；无效输入不会触发计算。网页版使用参考样本近似预测，本地版使用所选已安装模型。
 
 ### Daily data updates · 每日数据更新
 

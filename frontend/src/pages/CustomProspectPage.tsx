@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ModelPicker, useForecast } from '../components/ForecastSettings';
 import { ArrowRight, BookmarkPlus, Trash2, UserPlus, Zap } from 'lucide-react';
 import { api } from '../api/client';
-import type { CustomProspectResponse, HistoricalComp, SummaryStats } from '../types';
+import type { CustomProspectResponse, ForecastModel, HistoricalComp, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { ProjectionFanChart } from '../components/ProjectionFanChart';
 import { Explanation, InfoTip } from '../components/InfoTip';
@@ -28,16 +28,18 @@ interface SavedProspect {
 export function CustomProspectPage({ summary, onSelectPlayer, onReview }: CustomProspectPageProps) {
   const { t } = useLang();
   const { model } = useForecast();
-  const request = useRef(0);
-  const [submitted, setSubmitted] = useState<Record<string, any> | null>(import.meta.env.MODE === 'pages' ? PRESETS[0].data : null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [revision, setRevision] = useState(0);
   const [form, setForm] = useState<Record<string, any>>(PRESETS[0].data);
-  const [result, setResult] = useState<CustomProspectResponse | null>(null);
+  const [evaluation, setEvaluation] = useState<{ payload: typeof form; model: ForecastModel; result: CustomProspectResponse } | null>(null);
+  const result = evaluation?.result;
   const [showCareer, setShowCareer] = useState(false);
   const [selectedComp, setSelectedComp] = useState<HistoricalComp | null>(null);
   const overlayComp = result?.projection.comps.find(comp =>
     comp.player_id === selectedComp?.player_id && comp.comp_season === selectedComp.comp_season) ?? null;
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<'updating' | 'ready' | 'invalid' | 'failed'>('updating');
+  const current = status === 'ready' && evaluation?.payload === form && evaluation.model === model;
+  const loading = status === 'updating' || (status === 'ready' && !current);
   const [saved, setSaved] = useState<SavedProspect[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('nba_lab_saved_prospects') || '[]');
@@ -57,25 +59,27 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
     { key: 'nba', label_en: 'NBA (Direct / Hypothetical)', label_zh: 'NBA（直接输入 / 假设）' },
   ];
 
-  const runEval = (payload = form) => setSubmitted({ ...payload });
   useEffect(() => {
-    if (!submitted) return;
-    const sequence = ++request.current;
-    setResult(null);
-    setFailed(false);
-    setLoading(true);
-    api.evaluateProspect(submitted, model).then((response) => {
-      if (request.current === sequence) setResult(response);
-    }).catch(() => {
-      if (request.current === sequence) setFailed(true);
-    }).finally(() => {
-      if (request.current === sequence) setLoading(false);
-    });
-    return () => { request.current += 1; };
-  }, [model, submitted]);
+    if (!formRef.current?.checkValidity()) {
+      setStatus('invalid');
+      return;
+    }
+    let active = true;
+    setStatus('updating');
+    const timer = window.setTimeout(() => {
+      api.evaluateProspect(form, model).then((response) => {
+        if (!active) return;
+        setEvaluation({ payload: form, model, result: response });
+        setStatus('ready');
+      }).catch(() => {
+        if (active) setStatus('failed');
+      });
+    }, 350);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [form, model, revision]);
 
   const handleSave = () => {
-    if (!result) return;
+    if (!result || !current) return;
     const next: SavedProspect[] = [
       {
         id: String(Date.now()),
@@ -119,8 +123,7 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
             <button
               key={pr.name}
               onClick={() => {
-                setForm(pr.data);
-                runEval(pr.data);
+                setForm({ ...pr.data });
               }}
               className="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-amber-400 text-[11px] font-semibold text-slate-200 cursor-pointer"
             >
@@ -132,7 +135,7 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Input Form */}
-        <form onSubmit={(event) => { event.preventDefault(); runEval(); }}
+        <form ref={formRef} onSubmit={(event) => { event.preventDefault(); setRevision(value => value + 1); }}
           className="min-w-0 lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
@@ -258,12 +261,21 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
 
         {/* Results Pane */}
         <div className="lg:col-span-7 min-w-0 space-y-5">
-          {loading && !result ? (
-            <SkeletonLoader label={t('Running prospect translation and projection...', '正在换算新秀数据并计算预测...')} />
-          ) : failed ? (
+          <div role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+            <span className={`h-2 w-2 rounded-full ${loading ? 'bg-amber-400 animate-pulse motion-reduce:animate-none' : current ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+            {loading ? t('Updating projections & comps…', '正在更新预测与对比球员…')
+              : status === 'invalid' ? t('Complete valid inputs to update', '请输入有效数据以更新')
+              : status === 'failed' ? t('Update failed — try again', '更新失败，请重试')
+              : t('Live results', '实时预测')}
+            {!current && result && <span className="text-slate-400">· {t('Previous result', '上次结果')}</span>}
+          </div>
+          {status === 'failed' && (
             <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-5 text-sm text-rose-200">
               {t('Could not evaluate the prospect. Check your inputs and try again.', '无法评估新秀，请检查输入后重试。')}
             </div>
+          )}
+          {loading && !result ? (
+            <SkeletonLoader label={t('Running prospect translation and projection...', '正在换算新秀数据并计算预测...')} />
           ) : !result ? (
             <div className="rounded-2xl border border-dashed border-slate-700 bg-[#0c1322]/60 p-12 text-center space-y-3">
               <UserPlus className="w-10 h-10 text-amber-400/60 mx-auto" />
@@ -290,11 +302,12 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
                       </div>
                     )}
                   </div>
-                  {onReview && <AgentReviewButton onClick={() => onReview({ source: 'prospect',
-                    title: result.input_summary.name, evidence: { requested_model: model, submitted, evaluation: result } })} />}
+                  {onReview && <AgentReviewButton disabled={!current} onClick={() => onReview({ source: 'prospect',
+                    title: result.input_summary.name, evidence: { requested_model: model, submitted: evaluation?.payload, evaluation: result } })} />}
                   <button
                     onClick={handleSave}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer"
+                    disabled={!current}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <BookmarkPlus className="w-3.5 h-3.5 text-cyan-400" />
                     {t('Save to Tray', '加入对比栏')}
@@ -340,7 +353,7 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
                         <span className="font-mono font-bold" style={{ color: tp.color }}>{tp.probability.toFixed(1)}%</span>
                       </div>
                       <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${tp.probability}%`, backgroundColor: tp.color }} />
+                        <div className="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${tp.probability}%`, backgroundColor: tp.color }} />
                       </div>
                     </div>
                   ))}
