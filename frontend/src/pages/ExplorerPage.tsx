@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpDown, BadgeCheck, GitCompare, Search, Sparkles, TrendingUp, X } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, Search, Sparkles, TrendingUp } from 'lucide-react';
 import { api } from '../api/client';
 import type { PlayerPool, PlayerRow, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
@@ -12,9 +12,6 @@ import { TableScroll } from '../components/TableScroll';
 interface ExplorerPageProps {
   onSelectPlayer: (playerId: string, rookie?: boolean) => void;
   summary: SummaryStats | null;
-  primePlayers: PlayerRow[];
-  onPrimeChange: (players: PlayerRow[]) => void;
-  onComparePrime: () => void;
 }
 
 const PAGE_SIZE = 25;
@@ -27,7 +24,7 @@ const FEATURED = [
   { id: '3975', name: 'Stephen Curry', tag_en: 'Gravity Goat', tag_zh: '空间天花板', accent: 'from-rose-500/20 to-amber-500/5 border-rose-500/35' },
 ];
 
-export function ExplorerPage({ onSelectPlayer, summary, primePlayers, onPrimeChange, onComparePrime }: ExplorerPageProps) {
+export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
   const { t } = useLang();
   const [search, setSearch] = useState('');
   const [pool, setPool] = useState<Exclude<PlayerPool, 'mixed'>>('current');
@@ -43,10 +40,7 @@ export function ExplorerPage({ onSelectPlayer, summary, primePlayers, onPrimeCha
   const [loading, setLoading] = useState<boolean>(true);
   const [failed, setFailed] = useState(false);
   const prime = pool !== 'current' && !season && !rookiesOnly;
-  const comparing = pool === 'prime' && prime;
   const showPrime = (year: number) => prime || (season === 'mixed' && year < endYear);
-  const picked = (id: string) => primePlayers.some(player => player.player_id === id);
-  const removePrime = (id: string) => onPrimeChange(primePlayers.filter(player => player.player_id !== id));
 
   useEffect(() => {
     let active = true;
@@ -319,21 +313,6 @@ export function ExplorerPage({ onSelectPlayer, summary, primePlayers, onPrimeCha
 
       {/* Table */}
       <div className="rounded-2xl border border-slate-800 bg-[#0c1322] overflow-hidden">
-        {comparing && (
-          <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-800">
-            <button type="button" onClick={onComparePrime}
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 cursor-pointer hover:bg-amber-300 motion-safe:active:scale-95 transition">
-              <GitCompare size={15} />{t('Compare primes', '巅峰对比')} · {primePlayers.length}/3
-            </button>
-            {primePlayers.map(player => (
-              <button key={player.player_id} type="button" onClick={() => removePrime(player.player_id)}
-                aria-label={t(`Remove ${player.full_name}`, `移除 ${player.full_name}`)}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white hover:border-rose-400 cursor-pointer">
-                {player.full_name} · {player.season_label}<X size={14} />
-              </button>
-            ))}
-          </div>
-        )}
         <TableScroll label={t('Player season statistics', '球员赛季数据')}>
           <table className="w-full min-w-[1060px] text-sm">
             <thead>
@@ -397,12 +376,6 @@ export function ExplorerPage({ onSelectPlayer, summary, primePlayers, onPrimeCha
                   >
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5 max-w-[290px]">
-                        {comparing && <input type="checkbox" className="size-4 shrink-0 accent-amber-400 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                          aria-label={t(`Compare ${r.full_name} in their prime`, `对比 ${r.full_name} 的巅峰赛季`)}
-                          checked={picked(r.player_id)}
-                          disabled={primePlayers.length >= 3 && !picked(r.player_id)}
-                          onClick={event => event.stopPropagation()}
-                          onChange={event => event.target.checked ? onPrimeChange([...primePlayers, r]) : removePrime(r.player_id)} />}
                         <PlayerAvatar playerId={r.player_id} src={r.headshot_url} name={r.full_name} size={32} />
                         <div className="min-w-0">
                           <div className="font-semibold text-white truncate flex items-center gap-1.5">

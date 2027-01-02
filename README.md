@@ -59,7 +59,7 @@ The figures and screenshots reflect the installed dataset on **December 31, 2026
 
 | Workspace | What you can do |
 | --- | --- |
-| **Explorer** | Browse Current, Historical or Prime rosters. Sort season statistics and select players for a cross-era comparison. |
+| **Explorer** | Browse Current, Historical or Prime rosters. Sort all available players by their season statistics. |
 | **Projection** | Generate ten-year floor, median and ceiling estimates; overlay historical career comps; inspect an individual player's 10D Playstyle DNA radar; experiment with seven What-If Lab skill sliders, including blocks independently of steals. |
 | **Compare Arena** | Compare up to three players’ prime seasons side by side, or switch to projected trajectories, Playstyle DNA and career-tier odds. |
 | **Custom Prospect** | Enter a high-school, NCAA or international prospect's physical measurements and production; translate the profile into NBA development estimates. |
@@ -105,15 +105,15 @@ Search the NBA database, examine player portraits and compare season statistics.
 
 ![Player Explorer with player portraits and sortable season statistics](docs/screenshots/explorer.jpg)
 
-### Prime comparisons · 巅峰对比
+### Prime roster · 巅峰球员榜
 
-In [HoopAtlas](https://samli46267.github.io/HoopAtlas/), open **Explorer → Prime**. Check up to three current or historical players, then select **Compare primes**. Picks stay selected across searches and pages. You can also add players in **Compare → Prime**. Switching to **Projections** brings back your separate forecast lineup.
+In [HoopAtlas](https://samli46267.github.io/HoopAtlas/), open **Explorer → Prime** to browse current and historical players together, each at their best recorded season. Sort or search the roster as usual. Separate side-by-side matchups are available in **Compare → Prime**.
 
-Each column shows 13 stats from **one recorded season**, not a mix of career highs. HoopAtlas picks the highest Impact Score among seasons with at least 350 minutes. If none qualify, it uses all available seasons. Ties go to more games played, then the more recent season. For active players, this is their best season **so far**, not a prediction. The former Mixed view is still available under **Prime → Current + historical primes** in the season menu.
+Each stat line comes from **one recorded season**, not a mix of career highs. HoopAtlas picks the highest Impact Score among seasons with at least 350 minutes. If none qualify, it uses all available seasons. Ties go to more games played, then the more recent season. For active players, this is their best season **so far**, not a prediction. The former Mixed view is still available under **Prime → Current + historical primes** in the season menu.
 
-在**球员探索 → 巅峰**中勾选最多三位现役或历史球员，点击**巅峰对比**。搜索和翻页时保留选择，也可在**横向对比 → 巅峰**中添加球员。切换至**预测**可返回原来的预测阵容。
+在**球员探索 → 巅峰**中查看所有现役与历史球员各自的最佳赛季，可按数据排序或搜索。单独的多球员对比仍可在**横向对比 → 巅峰**中使用。
 
-每列的 13 项数据均来自**同一个真实赛季**，不拼接各项生涯最高值。优先选取出场至少 350 分钟、综合影响力最高的赛季；若无符合条件的赛季，则从全部可用赛季中选择。同分时优先选择出场场次更多、年份较近的赛季。现役球员展示的是迄今为止的最佳赛季，并非预测。原混合视图仍可在巅峰模式的赛季菜单中选择**现役本季 + 历史巅峰**。
+每位球员的数据均来自**同一个真实赛季**，不拼接各项生涯最高值。优先选取出场至少 350 分钟、综合影响力最高的赛季；若无符合条件的赛季，则从全部可用赛季中选择。同分时优先选择出场场次更多、年份较近的赛季。现役球员展示的是迄今为止的最佳赛季，并非预测。原混合视图仍可在巅峰模式的赛季菜单中选择**现役本季 + 历史巅峰**。
 
 <details>
 <summary>Preview Settings → Theme</summary>

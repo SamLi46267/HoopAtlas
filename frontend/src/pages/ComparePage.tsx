@@ -35,10 +35,6 @@ import { TableScroll } from '../components/TableScroll';
 interface ComparePageProps {
   onSelectPlayer: (playerId: string, rookie?: boolean) => void;
   onReview?: ReviewHandler;
-  prime: boolean;
-  onPrimeMode: (prime: boolean) => void;
-  primePlayers: PlayerRow[];
-  onPrimeChange: (players: PlayerRow[]) => void;
 }
 
 const COLORS = ['#f59e0b', '#38bdf8', '#10b981'];
@@ -122,7 +118,9 @@ function PrimeStats({ players }: { players: PlayerRow[] }) {
   );
 }
 
-export function ComparePage({ onSelectPlayer, onReview, prime, onPrimeMode, primePlayers, onPrimeChange }: ComparePageProps) {
+export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
+  const [prime, setPrime] = useState(false);
+  const [primePlayers, setPrimePlayers] = useState<PlayerRow[]>([]);
   const { lang, t } = useLang();
   const { length, weight } = useMeasurements();
   const { model } = useForecast();
@@ -178,14 +176,14 @@ export function ComparePage({ onSelectPlayer, onReview, prime, onPrimeMode, prim
 
   const addPlayer = (player: PlayerRow) => {
     if (prime ? primePlayers.some(row => row.player_id === player.player_id) : selectedIds.includes(player.player_id)) return;
-    if (prime) onPrimeChange([...primePlayers, player]);
+    if (prime) setPrimePlayers([...primePlayers, player]);
     else setSelectedIds([...selectedIds.slice(0, 2), player.player_id]);
     setSearch('');
     setSearchResults([]);
   };
 
   const removePlayer = (pid: string) => {
-    if (prime) onPrimeChange(primePlayers.filter(player => player.player_id !== pid));
+    if (prime) setPrimePlayers(primePlayers.filter(player => player.player_id !== pid));
     else setSelectedIds((prev) => prev.filter((id) => id !== pid));
   };
 
@@ -254,7 +252,7 @@ export function ComparePage({ onSelectPlayer, onReview, prime, onPrimeMode, prim
           <div className="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5">
             {[false, true].map(mode => (
               <button key={String(mode)} type="button" aria-pressed={mode === prime}
-                onClick={() => { setSearch(''); setSearchResults([]); onPrimeMode(mode); }}
+                onClick={() => { setSearch(''); setSearchResults([]); setPrime(mode); }}
                 className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer ${prime === mode
                   ? 'bg-slate-800 text-[var(--lab-focus)]' : 'text-slate-400 hover:text-white'}`}>
                 {mode ? t('Prime', '巅峰') : t('Projections', '预测')}
