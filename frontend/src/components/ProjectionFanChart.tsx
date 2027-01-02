@@ -15,7 +15,7 @@ import { useLang } from '../i18n/LanguageContext';
 import { ChartTooltipCard, ProjectionBandDetails, TooltipValues } from './ChartTooltip';
 import { Explanation, InfoTip } from './InfoTip';
 import { ModelMix, useForecast } from './ForecastSettings';
-import { actualPoints, alignedComp, forecastPoints, type CareerSeason } from '../api/careerHistory';
+import { actualPoints, alignedComp, careerAlignment, careerPoints, forecastPoints, type CareerSeason } from '../api/careerHistory';
 import { api } from '../api/client';
 import { CareerToggle } from './CareerToggle';
 
@@ -72,25 +72,35 @@ export function ProjectionFanChart({
 
   const chartData = useMemo(() => {
     const observed = showCareer ? actualPoints(projection, career) : projection.history;
-    const actual = new Map(observed.map(point => [point.season, point]));
-    const forecasts = new Map(forecastPoints(projection, observed).map(point => [point.season, point]));
+    const careerKey = careerAlignment(observed, projection.current_season);
+    const key = (point: (typeof observed)[number]) => showCareer ? careerKey(point) : point.season;
+    const actual = new Map(observed.map(point => [key(point), point]));
+    const forecasts = new Map(forecastPoints(projection, observed).map(point => [key(point), point]));
     const compRows = showCareer && compCareer && compCareer.id === compId ? compCareer.rows : [];
     const matchSeason = overlayComp?.comp_season;
-    const comp = overlayComp ? alignedComp(overlayComp, projection.current_season, metric, compRows) : new Map<number, number>();
-    const whatIf = new Map(whatIfProjection?.projection.map(point => [point.season, point.metrics[metric]?.median]));
+    const compPoints = careerPoints(compRows);
+    const comp = showCareer
+      ? new Map(compPoints.flatMap((point, index) => point.metrics[metric] ? [[index + 1, point.metrics[metric].median] as const] : []))
+      : overlayComp ? alignedComp(overlayComp, projection.current_season, metric, []) : new Map<number, number>();
+    const whatIf = new Map(whatIfProjection?.projection.map(point => [key(point), point.metrics[metric]?.median]));
+    const anchor = showCareer ? careerKey({ season: projection.current_season, is_projected: false }) : projection.current_season;
     const years = new Set([...actual.keys(), ...forecasts.keys()]);
     if (showCareer) for (const year of comp.keys()) years.add(year);
-    return [...years].sort((a, b) => a - b).map(season => {
-      const observedPoint = actual.get(season);
-      const forecastPoint = forecasts.get(season);
+    return [...years].sort((a, b) => a - b).map(x => {
+      const observedPoint = actual.get(x);
+      const forecastPoint = forecasts.get(x);
+      const season = observedPoint?.season ?? forecastPoint?.season ?? x;
       const m = forecastPoint?.metrics[metric];
       const future = forecastPoint?.is_projected === true;
-      const hasComp = comp.has(season);
-      const matchedYear = matchSeason == null ? null : matchSeason + season - projection.current_season;
-      const compPoint = compRows.find(point => point.season === matchedYear);
+      const hasComp = comp.has(x);
+      const compPoint = showCareer ? compPoints[x - 1] : undefined;
+      const matchedYear = showCareer ? compPoint?.season : matchSeason == null ? null : matchSeason + x - projection.current_season;
       return {
+        x,
+        anchor,
         season,
-        seasonLabel: `${season - 1}-${String(season).slice(-2)}`,
+        seasonLabel: observedPoint?.season_label ?? forecastPoint?.season_label ?? null,
+        forecastSeason: forecastPoint?.is_projected ? forecastPoint.season_label : null,
         band: future ? m : undefined,
         survival: forecastPoint?.survival_rate ?? 100,
         age: observedPoint?.age ?? forecastPoint?.age,
@@ -100,10 +110,10 @@ export function ProjectionFanChart({
         bandRange: future && m ? Math.max(0, m.ceiling - m.floor) : null,
         floor: m?.floor ?? null,
         ceiling: m?.ceiling ?? null,
-        compVal: hasComp ? comp.get(season) : null,
+        compVal: hasComp ? comp.get(x) : null,
         compSeason: hasComp && matchedYear != null ? `${matchedYear - 1}-${String(matchedYear).slice(-2)}` : null,
         compAge: compPoint?.age ?? (overlayComp && matchedYear != null ? overlayComp.comp_age + matchedYear - overlayComp.comp_season : null),
-        whatIfVal: whatIf.get(season) ?? (whatIfProjection && season === projection.current_season ? observedPoint?.metrics[metric]?.median ?? null : null),
+        whatIfVal: whatIf.get(x) ?? (whatIfProjection && x === anchor ? observedPoint?.metrics[metric]?.median ?? null : null),
       };
     });
   }, [projection, metric, overlayComp, whatIfProjection, career, showCareer, compCareer, compId]);
@@ -132,7 +142,8 @@ export function ProjectionFanChart({
             )}</Explanation>}</>}
             {overlayComp && (
               <Explanation label={t('Career overlay', '生涯对比')} className="ml-2 text-cyan-300 font-semibold">
-                {t(`Overlay: ${overlayComp.full_name} (from age ${overlayComp.comp_age})`, `对比曲线：${overlayComp.full_name}（${overlayComp.comp_age}岁起）`)}
+                {showCareer ? t(`Overlay: ${overlayComp.full_name} (by career season)`, `对比曲线：${overlayComp.full_name}（按生涯赛季）`)
+                  : t(`Overlay: ${overlayComp.full_name} (from age ${overlayComp.comp_age})`, `对比曲线：${overlayComp.full_name}（${overlayComp.comp_age}岁起）`)}
               </Explanation>
             )}
           </p>
@@ -171,14 +182,14 @@ export function ProjectionFanChart({
       {showCareer && prospect && <p className="text-xs text-slate-400">{t('Custom prospects have no recorded NBA history. Select a comp to see an observed career.', '自定义新秀没有 NBA 实战历史。选择相似球员以查看实际生涯。')}</p>}
       {showCareer && overlayComp && <p role="status" className="text-xs text-cyan-300">
         {!compCareer || compCareer.id !== compId ? t('Loading comp career…', '正在加载相似球员生涯…')
-          : compCareer.rows.length ? t('Comp seasons aligned at the matched season; hover for their actual season and age.', '相似球员以匹配赛季对齐；悬停查看实际赛季及年龄。')
-            : t('Full comp history unavailable; showing the available matched trajectory.', '暂无完整相似球员生涯；显示可用匹配轨迹。')}
+          : compCareer.rows.length ? t('Season 1 vs. season 1, counting available career seasons. Hover for actual years and ages.', '按已有生涯赛季逐季对齐；悬停查看实际年份与年龄。')
+            : t('Full comp history unavailable; switch to Forecast for the matched trajectory.', '暂无完整相似球员生涯；切换至预测查看匹配轨迹。')}
       </p>}
       <div className="w-full h-[310px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 10, right: 16, left: -4, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--lab-chart-grid)" />
-            <XAxis dataKey="season" tickFormatter={year => `'${String(year).slice(-2)}`} tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }} stroke="var(--lab-chart-grid)" />
+            <XAxis dataKey="x" tickFormatter={year => showCareer ? t(`S${year}`, `第${year}季`) : `'${String(year).slice(-2)}`} tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }} stroke="var(--lab-chart-grid)" />
             <YAxis
               tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }}
               stroke="var(--lab-chart-grid)"
@@ -193,14 +204,15 @@ export function ProjectionFanChart({
                 if (row.compVal != null) extra.push({ label: `${overlayComp?.full_name || t('Comp', '相似球员')} · ${row.compSeason}`, value: meta.fmt(row.compVal) + (row.compAge != null ? t(` · Age ${row.compAge}`, ` · ${row.compAge} 岁`) : ''), color: '#38bdf8' });
                 if (row.whatIfVal != null) extra.push({ label: t('What-If median', '假设进化中位'), value: meta.fmt(row.whatIfVal), color: '#10b981' });
                 return (
-                  <ChartTooltipCard title={row.age == null ? t(`Aligned season ${row.seasonLabel}`, `对齐赛季 ${row.seasonLabel}`) : row.seasonLabel} subtitle={row.age == null ? t(meta.en, meta.zh) : t(`Age ${row.age} · ${meta.en}`, `${row.age} 岁 · ${meta.zh}`)}>
+                  <ChartTooltipCard title={showCareer ? t(`Career season ${row.x}`, `生涯第 ${row.x} 季`) : row.seasonLabel ?? t('Comparison season', '对比赛季')} subtitle={[showCareer ? row.seasonLabel : null, row.age == null ? null : t(`Age ${row.age}`, `${row.age} 岁`), t(meta.en, meta.zh)].filter(Boolean).join(' · ')}>
+                    {row.forecastSeason && row.forecastSeason !== row.seasonLabel && <p className="text-xs text-slate-400">{t('Forecast', '预测')} · {row.forecastSeason}</p>}
                     {row.band && <ProjectionBandDetails band={row.band} survival={row.survival} format={meta.fmt} />}
                     {extra.length > 0 && <TooltipValues rows={extra} />}
                   </ChartTooltipCard>
                 );
               }}
             />
-            <ReferenceLine x={projection.current_season} stroke="var(--lab-chart-axis)" strokeDasharray="4 4" />
+            <ReferenceLine x={chartData[0]?.anchor ?? projection.current_season} stroke="var(--lab-chart-axis)" strokeDasharray="4 4" />
             {/* Shaded 10th-90th band via stacked transparent base + range */}
             <Area type="monotone" dataKey="bandBase" stackId="fan" stroke="none" fill="transparent" isAnimationActive={false} />
             <Area type="monotone" dataKey="bandRange" stackId="fan" stroke="none" fill="#f59e0b" fillOpacity={0.18} isAnimationActive={false} />

@@ -16,6 +16,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { SeriesTooltip } from '../components/ChartTooltip';
 import { AgentReviewButton, type ReviewHandler } from '../components/AgentReviewButton';
 import type { CareerSeason } from '../api/careerHistory';
+import { useMeasurements } from '../components/MeasurementSettings';
 
 interface PlayerProjectionPageProps {
   playerId: string | null;
@@ -25,15 +26,9 @@ interface PlayerProjectionPageProps {
   onReview?: ReviewHandler;
 }
 
-function fmtHeight(inches?: number | null) {
-  if (!inches || inches <= 0) return '—';
-  const ft = Math.floor(inches / 12);
-  const rem = Math.round(inches % 12);
-  return `${ft}'${rem}"`;
-}
-
 export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer, onReview }: PlayerProjectionPageProps) {
   const { t } = useLang();
+  const { length, weight } = useMeasurements();
   const [detail, setDetail] = useState<PlayerDetailResponse | null>(null);
   const [proj, setProj] = useState<ProjectionResponse | null>(null);
   const [metric, setMetric] = useState('impact_score');
@@ -148,7 +143,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
           <div className="text-xs text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
             <span>{latestSeason?.team || p.latest_team || 'NBA'}</span>
             <span>{t(`Age ${latestSeason?.age ?? '—'}`, `年龄 ${latestSeason?.age ?? '—'}`)}</span>
-            <span>{fmtHeight(p.height_in)} / {p.weight_lbs ? `${Math.round(p.weight_lbs)} lbs` : '—'}</span>
+            <span>{length(p.height_in)} / {weight(p.weight_lbs)}</span>
             {p.draft_info && <span className="text-amber-300/90">{p.draft_info}</span>}
           </div>
           <p className="text-sm text-slate-200 pt-1">

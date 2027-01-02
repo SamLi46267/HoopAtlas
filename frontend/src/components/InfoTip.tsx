@@ -25,8 +25,8 @@ export const TERMS = {
   ],
   ape_index: [
     'Ape Index', '臂展差 (Ape Index)',
-    'Wingspan minus height, in inches. A positive value indicates extra reach relative to height, which can help on defense and finishing.',
-    '臂展减去身高，以英寸表示。正值表示相对身高拥有更长的覆盖范围，可能有利于防守和终结。',
+    'Wingspan minus height, shown in the selected measurement units. A positive value indicates extra reach relative to height, which can help on defense and finishing.',
+    '臂展减去身高，以所选计量单位显示。正值表示相对身高拥有更长的覆盖范围，可能有利于防守和终结。',
   ],
   bpg: [
     'Blocks per game', '场均盖帽',

@@ -6,6 +6,7 @@ import { QuickSearchModal } from './components/QuickSearchModal';
 import { SkeletonLoader } from './components/SkeletonLoader';
 import { api } from './api/client';
 import { ForecastProvider } from './components/ForecastSettings';
+import { MeasurementProvider } from './components/MeasurementSettings';
 import type { SummaryStats } from './types';
 import type { ReviewSnapshot } from './components/AgentReviewButton';
 
@@ -141,7 +142,7 @@ function AppInner() {
 export default function App() {
   return (
     <LanguageProvider>
-      <AppInner />
+      <MeasurementProvider><AppInner /></MeasurementProvider>
     </LanguageProvider>
   );
 }

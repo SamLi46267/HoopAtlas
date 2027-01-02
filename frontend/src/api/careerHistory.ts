@@ -32,6 +32,15 @@ export function forecastPoints(projection: ProjectionResponse, actual: Projectio
   return anchor ? [anchor, ...projection.projection] : projection.projection;
 }
 
+export function careerAlignment(actual: ProjectionPoint[], anchor: number) {
+  const seasons = [...new Set(actual.map(point => point.season))].sort((first, second) => first - second);
+  const numbers = new Map(seasons.map((season, index) => [season, index + 1]));
+  const anchorNumber = Math.max(1, seasons.filter(season => season <= anchor).length);
+  return (point: Pick<ProjectionPoint, 'season' | 'is_projected'>) => point.is_projected
+    ? anchorNumber + point.season - anchor
+    : (numbers.get(point.season) ?? anchorNumber + point.season - anchor);
+}
+
 export function alignmentKey(point: ProjectionPoint, projection: ProjectionResponse, mode: 'offset' | 'age') {
   return mode === 'age' ? point.age : point.season - projection.current_season;
 }

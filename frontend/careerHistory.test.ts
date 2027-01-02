@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actualPoints, alignedComp, alignmentKey, careerPoints, forecastPoints } from './src/api/careerHistory.ts';
+import { actualPoints, alignedComp, alignmentKey, careerAlignment, careerPoints, forecastPoints } from './src/api/careerHistory.ts';
 import type { HistoricalComp, ProjectionResponse } from './src/types/index.ts';
 
 const seasons = [
@@ -36,4 +36,16 @@ test('comp careers align the match and include pre-match and later actual season
   assert.equal(values.get(2028), 19);
   assert.equal(values.get(2035), 25);
   assert.equal(values.get(2026), undefined);
+});
+
+test('career alignment compares recorded season numbers across players and continues from the forecast anchor', () => {
+  const first = careerPoints(seasons);
+  const second = careerPoints([{ season: 2019, age: 19 }, { season: 2020, age: 20 }]);
+  const firstKey = careerAlignment(first, 2009);
+  const secondKey = careerAlignment(second, 2020);
+  assert.deepEqual(first.map(firstKey), [1, 2, 3]);
+  assert.deepEqual(second.map(secondKey), [1, 2]);
+  assert.equal(firstKey({ season: 2010, is_projected: true }), 4);
+  assert.equal(secondKey({ season: 2021, is_projected: true }), 3);
+  assert.equal(careerAlignment(first, 2001)({ season: 2002, is_projected: true }), 3);
 });

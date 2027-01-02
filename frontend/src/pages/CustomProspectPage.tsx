@@ -10,6 +10,8 @@ import { Explanation, InfoTip } from '../components/InfoTip';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { AgentReviewButton, type ReviewHandler } from '../components/AgentReviewButton';
+import { LengthInputs, UnitPicker, useMeasurements } from '../components/MeasurementSettings';
+import { CM_PER_INCH } from '../api/measurements';
 
 interface CustomProspectPageProps {
   summary: SummaryStats | null;
@@ -27,9 +29,11 @@ interface SavedProspect {
 
 export function CustomProspectPage({ summary, onSelectPlayer, onReview }: CustomProspectPageProps) {
   const { t } = useLang();
+  const { units, metric } = useMeasurements();
   const { model } = useForecast();
   const formRef = useRef<HTMLFormElement>(null);
   const [revision, setRevision] = useState(0);
+  const [presetRevision, setPresetRevision] = useState(0);
   const [form, setForm] = useState<Record<string, any>>(PRESETS[0].data);
   const [evaluation, setEvaluation] = useState<{ payload: typeof form; model: ForecastModel; result: CustomProspectResponse } | null>(null);
   const result = evaluation?.result;
@@ -60,7 +64,8 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
   ];
 
   useEffect(() => {
-    if (!formRef.current?.checkValidity()) {
+    if (!formRef.current?.checkValidity() || typeof form.height_in !== 'number' || form.height_in < 67 || form.height_in > 90
+      || typeof form.wingspan_in !== 'number' || form.wingspan_in < 68 || form.wingspan_in > 98) {
       setStatus('invalid');
       return;
     }
@@ -124,6 +129,7 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
               key={pr.name}
               onClick={() => {
                 setForm({ ...pr.data });
+                setPresetRevision(value => value + 1);
               }}
               className="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-amber-400 text-[11px] font-semibold text-slate-200 cursor-pointer"
             >
@@ -177,18 +183,19 @@ export function CustomProspectPage({ summary, onSelectPlayer, onReview }: Custom
                 <option value="B">{t('Big (B)', '内线 (B)')}</option>
               </select>
             </div>
-            <div>
-              <label className="text-[11px] text-slate-400">{t('Height (in)', '身高 (英寸)')}</label>
-              <input aria-label={t('Height (in)', '身高 (英寸)')} required type="number" min={67} max={90} step={0.5} value={form.height_in} onChange={(e) => numericField('height_in', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            <div className="col-span-2"><UnitPicker /></div>
+            <div className="min-w-0">
+              <label className="text-[11px] text-slate-400">{t('Height', '身高')}</label>
+              <LengthInputs key={`height-${units}-${presetRevision}`} label={t('Height', '身高')} min={67} max={90} value={form.height_in} onChange={value => updateField('height_in', value)} />
             </div>
-            <div>
-              <label className="text-[11px] text-slate-400">{t('Wingspan (in)', '臂展 (英寸)')}</label>
+            <div className="min-w-0">
+              <label className="text-[11px] text-slate-400">{t('Wingspan', '臂展')}</label>
               <InfoTip term="ape_index" />
-              <input aria-label={t('Wingspan (in)', '臂展 (英寸)')} required type="number" min={68} max={98} step={0.5} value={form.wingspan_in} onChange={(e) => numericField('wingspan_in', e.target.value)} className="w-full mt-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              <LengthInputs key={`wingspan-${units}-${presetRevision}`} label={t('Wingspan', '臂展')} min={68} max={98} value={form.wingspan_in} onChange={value => updateField('wingspan_in', value)} />
             </div>
             <div className="col-span-2 flex items-center justify-between text-xs text-slate-400 border border-slate-700/60 bg-slate-900/50 rounded-lg px-3 py-2">
               <span>{t('Ape Index (wingspan − height)', '臂展差（臂展 − 身高）')}</span>
-              <span className="font-mono font-semibold text-cyan-300 tabular-nums">{form.wingspan_in >= form.height_in ? '+' : ''}{(form.wingspan_in - form.height_in).toFixed(1)} {t('in', '英寸')}</span>
+              <span className="font-mono font-semibold text-cyan-300 tabular-nums">{form.height_in === '' || form.wingspan_in === '' ? '—' : `${form.wingspan_in >= form.height_in ? '+' : ''}${((form.wingspan_in - form.height_in) * (metric ? CM_PER_INCH : 1)).toFixed(1)} ${metric ? t('cm', '厘米') : t('in', '英寸')}`}</span>
             </div>
           </div>
 

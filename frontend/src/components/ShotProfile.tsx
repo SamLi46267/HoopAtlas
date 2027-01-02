@@ -4,6 +4,8 @@ import { Crosshair } from 'lucide-react';
 import type { Profile, ProjectionResponse } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { ModelMix } from './ForecastSettings';
+import { useMeasurements } from './MeasurementSettings';
+import { KM_PER_MILE } from '../api/measurements';
 
 const regions = [
   ['rim', 'At rim · <4 ft', '篮下 · 4 英尺内', 'M136 40a24 24 0 1 0 48 0a24 24 0 1 0-48 0'],
@@ -18,6 +20,7 @@ const season = (year: number) => (year - 1) + '–' + String(year).slice(-2);
 
 function Court({ stats }: { stats: Profile }) {
   const { t } = useLang();
+  const { metric } = useMeasurements();
   const [selection, setSelection] = useState<string>('');
   if (!stats.attempts) return (
     <p className="rounded-xl p-4 bg-slate-900/60 text-sm text-slate-300">
@@ -27,7 +30,7 @@ function Court({ stats }: { stats: Profile }) {
   const zones = regions.map(([key, english, chinese, path]) => {
     const made = stats[`${key}_made`];
     const attempts = stats[`${key}_att`];
-    return { key, name: t(english, chinese), path, made, attempts,
+    return { key, name: key === 'rim' && metric ? t('At rim · <1.22 m', '篮下 · 1.22 米内') : t(english, chinese), path, made, attempts,
       share: attempts != null ? attempts / stats.attempts! : null,
       accuracy: attempts && made != null ? made / attempts : null };
   });
@@ -80,6 +83,8 @@ function Court({ stats }: { stats: Profile }) {
 
 function Indicators({ stats }: { stats: Profile }) {
   const { t } = useLang();
+  const { metric } = useMeasurements();
+  const distance = (value?: number | null) => fixed(value == null ? value : value * (metric ? KM_PER_MILE : 1));
   const move = (attempts?: number | null) => attempts == null || !stats.attempts ? '—' : pct(attempts / stats.attempts);
   const groups = [
     [t('Shot types · share of FGA', '出手类型 · 出手占比'), stats.attempts, [
@@ -93,8 +98,8 @@ function Indicators({ stats }: { stats: Profile }) {
       [t('FTA / FGA · proxy', '罚球出手比 · 代理指标'), fixed(stats.ftr)],
     ]],
     [t('Movement · offense / defense', '跑动 · 进攻 / 防守'), stats.speed_games, [
-      [t('Speed · mph', '速度 · 英里/时'), fixed(stats.speed_off) + ' / ' + fixed(stats.speed_def)],
-      [t('Miles / 36', '英里 / 36 分钟'), fixed(stats.miles_off36) + ' / ' + fixed(stats.miles_def36)],
+      [metric ? t('Speed · km/h', '速度 · 千米/时') : t('Speed · mph', '速度 · 英里/时'), distance(stats.speed_off) + ' / ' + distance(stats.speed_def)],
+      [metric ? t('km / 36', '千米 / 36 分钟') : t('Miles / 36', '英里 / 36 分钟'), distance(stats.miles_off36) + ' / ' + distance(stats.miles_def36)],
     ]],
     [t('Activity per 36', '每 36 分钟活动'), stats.hustle_games, [
       [t('Contests', '干扰投篮'), fixed(stats.contests36)], [t('Deflections', '破坏传球'), fixed(stats.deflections36)],

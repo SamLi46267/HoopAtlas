@@ -132,11 +132,15 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 ### Career charts · 生涯图表
 
-In **Projection**, **Compare**, and **Prospect**, switch **Forecast / Full career** to see all available NBA season statistics alongside the forecast. Solid lines identify observed seasons; dashed lines identify predicted values. Historical comps can overlay their recorded career aligned to the matched season. Custom prospects have a translated rookie baseline, not invented NBA history.
+In **Projection**, **Compare**, and **Prospect**, switch **Forecast / Full career** to see all available NBA season statistics alongside the forecast. Full career aligns each player's first available season with season 1, second with season 2, and so on. Solid lines identify observed seasons; dashed lines identify predicted values. Hover to see original calendar seasons and ages. Forecast mode retains matched-season overlays; Compare also supports age and anchor-season alignment. Custom prospects have a translated rookie baseline, not invented NBA history. Seasons before 1990 or missing from the dataset are not fabricated.
+
+Choose **Settings → Measurement units** (also available in Prospect) to switch between feet/inches and pounds or centimeters and kilograms. Movement statistics also change units. Prospect inputs retain their underlying inches when switching, so a unit change does not alter the forecast.
 
 In **Prospect**, editing stats or scouting traits automatically refreshes rookie estimates, the career forecast, tier odds and historical comps after a brief pause (350 ms). The previous result stays visible until the update completes. The manual **Translate & Project** button remains available; invalid inputs do not trigger inference. The public web edition uses reference-based estimates, while the local edition uses the selected installed model.
 
-在 **预测**、**对比** 和 **新秀** 页面切换 **预测 / 完整生涯**，可同时查看已有 NBA 赛季数据与未来预测；实线代表实际赛季，虚线代表预测。相似球员的生涯曲线按匹配赛季对齐；自定义新秀仅有换算的新秀基准，不虚构 NBA 历史。
+在 **预测**、**对比** 和 **新秀** 页面切换 **预测 / 完整生涯**，可同时查看已有 NBA 赛季数据与未来预测。完整生涯按每位球员首个可用赛季为第 1 季、第二个为第 2 季逐季对齐；实线代表实际赛季，虚线代表预测。悬停查看实际年份和年龄。预测模式仍保留匹配赛季对齐，对比页也可按年龄或基准赛季对齐。自定义新秀仅有换算的新秀基准，不虚构 NBA 历史或缺失赛季。
+
+在 **设置 → 计量单位**（新秀页也可切换）选择英制或公制：英尺/英寸与磅，或厘米与千克。跑动数据同步切换单位；切换不改变模型的原始输入与预测结果。
 
 在 **新秀** 页面修改数据或球探评分后，停顿 350 毫秒即自动更新新秀数据、预测曲线、层级概率与历史相似球员。更新期间保留上次结果，也可手动点击预测按钮；无效输入不会触发计算。网页版使用参考样本近似预测，本地版使用所选已安装模型。
 

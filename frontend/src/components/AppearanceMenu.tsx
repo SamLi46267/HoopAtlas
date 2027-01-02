@@ -3,6 +3,7 @@ import { BookOpen, Check, Settings2 } from 'lucide-react';
 import { useLang } from '../i18n/LanguageContext';
 import { ModelPicker } from './ForecastSettings';
 import { SettingsGuide } from './SettingsGuide';
+import { UnitPicker } from './MeasurementSettings';
 
 const THEMES = [
   ['war-room', 'Dark War-Room', '深色战术室', 'Rich midnight navy', '深邃午夜蓝'],
@@ -91,6 +92,10 @@ export function AppearanceMenu() {
               </button>
             ))}
           </div>
+        </div>
+        <div className="mt-4 space-y-2">
+          <div className="section-label">{t('Measurement units', '计量单位')}</div>
+          <UnitPicker />
         </div>
         <button type="button" role="switch" aria-checked={appearance.explanations}
           onClick={() => setAppearance(prev => ({ ...prev, explanations: !prev.explanations }))}

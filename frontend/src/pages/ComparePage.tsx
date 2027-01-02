@@ -26,8 +26,9 @@ import { ModelPicker, useForecast } from '../components/ForecastSettings';
 import { ShotProfile } from '../components/ShotProfile';
 import { Explanation, InfoTip } from '../components/InfoTip';
 import { AgentReviewButton, type ReviewHandler } from '../components/AgentReviewButton';
-import { actualPoints, alignmentKey, forecastPoints } from '../api/careerHistory';
+import { actualPoints, alignmentKey, careerAlignment, forecastPoints } from '../api/careerHistory';
 import { CareerToggle } from '../components/CareerToggle';
+import { useMeasurements } from '../components/MeasurementSettings';
 
 interface ComparePageProps {
   onSelectPlayer: (playerId: string, rookie?: boolean) => void;
@@ -62,6 +63,7 @@ const PRESETS = [
 
 export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
   const { lang, t } = useLang();
+  const { length, weight } = useMeasurements();
   const { model } = useForecast();
   const [selectedIds, setSelectedIds] = useState<string[]>(['5142718', '5104157', '4594268']);
   const [entries, setEntries] = useState<CompareEntry[]>([]);
@@ -69,8 +71,9 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [metric, setMetric] = useState<'impact_score' | 'ppg' | 'apg' | 'rpg' | 'bpg' | 'ts_pct'>('impact_score');
-  const [alignMode, setAlignMode] = useState<'offset' | 'age'>('offset');
+  const [alignMode, setAlignMode] = useState<'career' | 'offset' | 'age'>('career');
   const [showCareer, setShowCareer] = useState(false);
+  const alignment = !showCareer && alignMode === 'career' ? 'offset' : alignMode;
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState<PlayerRow[]>([]);
 
@@ -131,7 +134,9 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
     const series = entries.map(entry => {
       const actual = showCareer ? actualPoints(entry.projection, entry.career) : [];
       const forecast = showCareer ? forecastPoints(entry.projection, actual) : entry.projection.projection;
-      const byKey = (points: ProjectionPoint[]) => new Map(points.map(point => [alignmentKey(point, entry.projection, alignMode), point]));
+      const careerKey = careerAlignment(actual, entry.projection.current_season);
+      const byKey = (points: ProjectionPoint[]) => new Map(points.map(point => [
+        alignment === 'career' ? careerKey(point) : alignmentKey(point, entry.projection, alignment), point]));
       return { actual: byKey(actual), forecast: byKey(forecast) };
     });
     const keys = new Set(series.flatMap(({ actual, forecast }) => [...actual.keys(), ...forecast.keys()]));
@@ -141,7 +146,7 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
     };
     return [...keys].sort((a, b) => a - b).map(key => {
       const row: Record<string, any> = {
-        xLabel: alignMode === 'age' ? String(key) : `${key > 0 ? '+' : ''}${key}y`,
+        xLabel: alignment === 'offset' ? `${key > 0 ? '+' : ''}${key}y` : String(key),
         points: [], actual: [],
       };
       series.forEach((data, i) => {
@@ -154,7 +159,7 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
       });
       return row;
     });
-  }, [entries, metric, alignMode, showCareer]);
+  }, [entries, metric, alignment, showCareer]);
 
   const radarData = useMemo(() => {
     const firstDna = entries.find((e) => e.dna)?.dna;
@@ -206,7 +211,7 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
         <ModelPicker />
         {onReview && <AgentReviewButton disabled={loading || failed || !entries.length}
           onClick={() => onReview({ source: 'compare', title: entries.map((entry) => entry.player.full_name).join(' · '),
-            evidence: { requested_model: model, rookie, metric, alignment: alignMode, players: entries } })} />}
+            evidence: { requested_model: model, rookie, metric, alignment, players: entries } })} />}
         <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
           <input type="checkbox" className="accent-amber-400" checked={rookie}
             onChange={(event) => setRookie(event.target.checked)} />
@@ -287,17 +292,23 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
                 {metric === 'ts_pct' && <InfoTip term="ts_pct" />}
               </h2>
               <div className="flex flex-wrap items-center gap-2">
-                <CareerToggle value={showCareer} onChange={setShowCareer} />
+                <CareerToggle value={showCareer} onChange={value => { setShowCareer(value); if (value) setAlignMode('career'); }} />
                 <div className="flex rounded-lg bg-slate-900 p-0.5 border border-slate-800 text-[11px]">
+                  {showCareer && <button type="button" onClick={() => setAlignMode('career')} aria-pressed={alignment === 'career'}
+                    className={`px-2.5 py-1 rounded cursor-pointer ${alignment === 'career' ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400'}`}>
+                    {t('By career season', '按生涯赛季')}
+                  </button>}
                   <button
                     onClick={() => setAlignMode('offset')}
-                    className={`px-2.5 py-1 rounded cursor-pointer ${alignMode === 'offset' ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400'}`}
+                    aria-pressed={alignment === 'offset'}
+                    className={`px-2.5 py-1 rounded cursor-pointer ${alignment === 'offset' ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400'}`}
                   >
                     {showCareer ? t('By anchor season', '按基准赛季') : t('By Horizon (+1..+10y)', '按预测年份 (+1..10年)')}
                   </button>
                   <button
                     onClick={() => setAlignMode('age')}
-                    className={`px-2.5 py-1 rounded cursor-pointer ${alignMode === 'age' ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400'}`}
+                    aria-pressed={alignment === 'age'}
+                    className={`px-2.5 py-1 rounded cursor-pointer ${alignment === 'age' ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400'}`}
                   >
                     {t('By Age', '按年龄对齐')}
                   </button>
@@ -320,11 +331,14 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
               </div>
             </div>
 
+            {showCareer && alignment === 'career' && <Explanation label={t('Career season alignment', '生涯赛季对齐')}>
+              {t('Season 1 is each player’s first available NBA season. Missing seasons and records before 1990 are not invented; forecasts continue from their own baseline.', '第 1 季为每位球员首个可用 NBA 赛季。不虚构缺失赛季或 1990 年前记录；预测从各自基准赛季继续。')}
+            </Explanation>}
             <div className="w-full h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={lineData} margin={{ top: 10, right: 16, left: -4, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--lab-chart-grid)" />
-                  <XAxis dataKey="xLabel" tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }} stroke="var(--lab-chart-grid)" />
+                  <XAxis dataKey="xLabel" tickFormatter={value => alignment === 'career' ? t(`S${value}`, `第${value}季`) : value} tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }} stroke="var(--lab-chart-grid)" />
                   <YAxis tick={{ fill: 'var(--lab-chart-axis)', fontSize: 11 }} stroke="var(--lab-chart-grid)"
                     tickFormatter={(value) => metric === 'ts_pct' ? `${value}%` : String(value)} />
                   <Tooltip content={({ active, payload, label }) => {
@@ -334,7 +348,8 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
                     const format = (value: number) => metric === 'ts_pct'
                       ? `${(value * 100).toFixed(1)}%`
                       : `${metric === 'impact_score' && value >= 0 ? '+' : ''}${value.toFixed(metric === 'bpg' ? 2 : 1)}`;
-                    const title = alignMode === 'age' ? t(`Age ${label}`, `${label} 岁`) : t(`Horizon ${label}`, `预测跨度 ${String(label).replace('y', '年')}`);
+                    const title = alignment === 'career' ? t(`Career season ${label}`, `生涯第 ${label} 季`)
+                      : alignment === 'age' ? t(`Age ${label}`, `${label} 岁`) : t(`Horizon ${label}`, `预测跨度 ${String(label).replace('y', '年')}`);
                     return (
                       <ChartTooltipCard title={title}>
                         {entries.map((entry, idx) => {
@@ -351,6 +366,7 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
                                 {entry.player.full_name}
                               </div>
                               <div className="text-[11px] text-slate-400">{season.season_label} · {t(`Age ${season.age}`, `${season.age} 岁`)}</div>
+                              {point?.is_projected && observed && point.season !== observed.season && <div className="text-[11px] text-slate-400">{t('Forecast', '预测')} · {point.season_label} · {t(`Age ${point.age}`, `${point.age} 岁`)}</div>}
                               {actualBand && <TooltipValues rows={[{ label: t('Actual', '实际'), value: format(actualBand.median), color: COLORS[idx] }]} />}
                               {point?.is_projected && band && <ProjectionBandDetails band={band} survival={point.survival_rate} format={format} />}
                             </div>
@@ -435,6 +451,7 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
                           {e.player.position} · {e.latest_season.season_label} · {t(`Age ${e.latest_season.age}`, `${e.latest_season.age}岁`)}
                           {e.player.draft_pick ? ` · #${e.player.draft_pick} Pick` : ''}
                         </div>
+                        {(e.player.height_in || e.player.weight_lbs) && <div className="text-[11px] text-slate-400">{length(e.player.height_in)} / {weight(e.player.weight_lbs)}</div>}
                       </div>
                     </div>
                     <div className="text-right tabular-nums">
