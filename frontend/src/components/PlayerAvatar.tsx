@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { useLang } from '../i18n/LanguageContext';
 import photoCatalog from './nbaHeadshots.json';
+import archiveCatalog from './archiveHeadshots.json';
 
 interface PlayerAvatarProps {
   playerId?: string;
@@ -28,6 +29,7 @@ const archiveThumbnails = new Set(photoCatalog.archiveThumbnails);
 const knownMissing = new Set(photoCatalog.missingEspn);
 const historicalIds: Record<string, string> = photoCatalog.historicalIds;
 const commonsFiles: Record<string, string> = photoCatalog.commonsFiles;
+const archiveIdentities: Record<string, { ref: string; nba: number | null; source?: string }> = archiveCatalog;
 
 function getInitials(name: string): string {
   const parts = (name || '?').trim().split(/\s+/);
@@ -54,19 +56,25 @@ export function PlayerAvatar({
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const rad = rounded === '2xl' ? 'rounded-2xl' : 'rounded-full';
   const palette = PALETTES[hashName(name) % PALETTES.length];
-  const primary = src?.trim() || (playerId ? `https://a.espncdn.com/i/headshots/nba/players/full/${playerId}.png` : undefined);
-  const nbaId = playerId ? nbaIds[playerId] : undefined;
+  const archiveIdentity = playerId ? archiveIdentities[playerId] : undefined;
+  const source = src?.trim();
+  const publicEdition = import.meta.env.MODE === 'pages';
+  const primary = source && !(publicEdition && source.startsWith('/')) ? source
+    : playerId && !archiveIdentity ? `https://a.espncdn.com/i/headshots/nba/players/full/${playerId}.png` : undefined;
+  const nbaId = playerId ? nbaIds[playerId] ?? archiveIdentity?.nba : undefined;
   const nba = nbaId ? `https://cdn.nba.com/headshots/nba/latest/260x190/${nbaId}.png` : undefined;
-  const alternative = playerId ? preferredPhotos[playerId] : undefined;
+  const alternative = playerId ? preferredPhotos[playerId] ?? archiveIdentity?.source : undefined;
   const cached = playerId ? localPortraits[playerId] : undefined;
   const thumbnail = import.meta.env.MODE === 'pages' ? undefined : playerId && espnThumbnails.has(playerId) ? `/player-portraits/${playerId}.webp`
     : playerId && archiveThumbnails.has(playerId) ? `/player-portraits/${playerId}.jpg` : cached?.path;
   const archive = playerId && archiveThumbnails.has(playerId) ? `https://a.espncdn.com/i/headshots/nba/players/65/${playerId}.jpg` : undefined;
-  const historicalId = playerId ? historicalIds[playerId] : undefined;
+  const historicalId = playerId ? historicalIds[playerId] ?? archiveIdentity?.ref : undefined;
   const historical = historicalId ? `${photoCatalog.historicalPhotoBase}${historicalId}.jpg` : undefined;
   const commonsFile = playerId ? commonsFiles[playerId] : undefined;
   const commons = commonsFile ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsFile)}?width=256` : undefined;
-  const sources = playerId && knownMissing.has(playerId)
+  const sources = archiveIdentity
+    ? publicEdition ? [alternative, nba, historical, primary, commons] : [thumbnail, primary, alternative, nba, historical, commons]
+    : playerId && knownMissing.has(playerId)
     ? [thumbnail, archive, historical, commons, alternative, nba]
     : [thumbnail, primary, alternative, nba, archive, historical, commons];
   const imageSrc = sources.find(
@@ -76,6 +84,7 @@ export function PlayerAvatar({
     : imageSrc === archive ? t('Photo source: ESPN archive', '照片来源：ESPN 历史档案')
     : imageSrc === historical ? t('Photo source: Basketball Reference', '照片来源：Basketball Reference')
     : imageSrc === commons ? t(`Wikimedia Commons · ${commonsFile}`, `维基共享资源 · ${commonsFile}`)
+    : imageSrc === archiveIdentity?.source ? t('Photo source: historical player archive', '照片来源：历史球员档案')
     : undefined;
 
   return (

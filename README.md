@@ -132,6 +132,8 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 The roster loads by season, and losslessly compressed forecast bundles load only when a player is opened. The [live data summary](https://samli46267.github.io/HoopAtlas/data/summary.json) reports actual coverage. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
 
+**Verified public snapshot (January 2, 2027):** 3,275 players, 17,479 player-seasons, 507 current-season players and 67 confirmed current-season rookies. The public portrait lookup includes 622 verified archival identities with NBA and historical-source fallbacks; individual photo availability depends on the source.
+
 ### Career charts · 生涯图表
 
 In **Projection**, **Compare**, and **Prospect**, switch **Forecast / Full career** to see all available NBA season statistics alongside the forecast. Full career aligns each player's first available season with season 1, second with season 2, and so on. Solid lines identify observed seasons; dashed lines identify predicted values. Hover to see original calendar seasons and ages. Forecast mode retains matched-season overlays; Compare also supports age and anchor-season alignment. Custom prospects have a translated rookie baseline, not invented NBA history. Seasons before 1990 or missing from the dataset are not fabricated.
