@@ -20,6 +20,26 @@ from ml.translator import evaluate_custom_prospect
 client = TestClient(app)
 
 
+def test_explorer_pools_and_prime_previews():
+    def players(pool, **filters):
+        response = client.get("/api/players", params={"pool": pool, "prime": True, **filters})
+        assert response.status_code == 200
+        return response.json()
+
+    current = players("current")
+    historical = players("historical")
+    assert current["total"] + historical["total"] == players("mixed")["total"]
+    assert all(row["season"] == 2027 for row in current["items"])
+    assert all(row["season"] < 2027 for row in historical["items"])
+    assert not players("current", search="Kobe Bryant")["items"]
+    peak = players("historical", search="Kobe Bryant")["items"][0]
+    assert peak == players("mixed", search="Kobe Bryant")["items"][0]
+    final = players("historical", search="Kobe Bryant", season=2016)["items"][0]
+    assert final["season"] == 2016 and peak["impact_score"] > final["impact_score"]
+    rookie = players("historical", search="Kobe Bryant", rookies_only=True)["items"][0]
+    assert rookie["season"] == 1997
+
+
 def test_db_completeness_and_draft_backfill():
     conn = get_connection()
     try:

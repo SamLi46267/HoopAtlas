@@ -173,7 +173,7 @@ export function WhatIfPanel({
           <span>{loading ? t('Simulating...', '模拟计算中...') : t('Simulate What-If Trajectory', '运行假设轨迹模拟')}</span>
         </button>}
 
-        {whatIfProjection && (
+        {whatIfProjection && whatIfProjection.projection.length > 0 && (
           <div role="status" className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
             <div>
               <span className="text-slate-400">{t('Peak BPG', '峰值场均盖帽')} </span>

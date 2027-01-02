@@ -6,6 +6,11 @@ from ml.features import TARGETS
 AGE_SHARE = {"bench": 0.0, "starter": 0.05, "all_star": 0.20, "star": 0.35, "superstar": 0.60}
 ROOKIE_SHARE = {"developing": 0.0, "rotation": 0.025, "starter": 0.10, "standout": 0.25, "elite": 0.55}
 DEVELOPMENT_METRICS = ("impact_score", "ppg")
+MAX_FORECAST_AGE = 45
+
+
+def forecast_horizons(age):
+    return range(1, max(0, min(10, MAX_FORECAST_AGE - age)) + 1)
 
 
 def performance_tier(impact, mpg):
@@ -75,6 +80,8 @@ def blend_development(base, aging, weight):
 def tier_summary(tier, weight, trajectory):
     if not tier:
         return {}
+    if not trajectory:
+        return {"nba_tier": {**tier, "development_weight": 0.0}}
     peak = max(trajectory, key=lambda point: point["metrics"]["impact_score"]["median"])
     metrics = peak["metrics"]
     level = performance_tier(metrics["impact_score"]["median"], metrics["mpg"]["median"])

@@ -285,7 +285,8 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
           <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-white">
-                {showCareer ? t('Full career comparison', '完整生涯对比') : t('10-Year Projected Trajectory Overlay', '未来 10 年预测曲线叠加')}
+                {showCareer ? t('Full career comparison', '完整生涯对比') : t('Projected Trajectory Overlay', '未来预测曲线叠加')}
+                <InfoTip term="forecast_age" />
                 {rookie && <span className="ml-2 text-xs text-cyan-300">{t('Rookies · today’s model', '新秀赛季 · 当前模型')}</span>}
                 {metric === 'impact_score' && <InfoTip term="impact_score" />}
                 {metric === 'bpg' && <InfoTip term="bpg" />}
@@ -457,8 +458,7 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
                     <div className="text-right tabular-nums">
                       <div className="text-[10px] text-slate-400">{t('Peak Impact', '预测巅峰')}</div>
                       <div className="text-lg font-black font-mono" style={{ color: COLORS[i] }}>
-                        {e.projection.peak_impact_projected >= 0 ? '+' : ''}
-                        {e.projection.peak_impact_projected.toFixed(1)}
+                        {e.projection.projection.length ? `${e.projection.peak_impact_projected >= 0 ? '+' : ''}${e.projection.peak_impact_projected.toFixed(1)}` : '—'}
                       </div>
                     </div>
                   </div>

@@ -11,11 +11,33 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from api.main import app
 from data.research import COMPLETE, CURRENT, FIRST, ZONES, research_connection, valid_snapshot
 from ml.omni_features import COMPONENTS, OUTCOMES, outcomes
-from ml.nba_tiers import adjust_rim_protection, career_tier, development_weight, nba_tier
+from ml.nba_tiers import adjust_rim_protection, career_tier, development_weight, forecast_horizons, nba_tier
 from ml.replay_omni import ELIGIBLE_ORIGINS, REPLAY_PATH, calibration_origins
 from ml.train_omni import REPORT, combine
 
 client = TestClient(app)
+
+
+def test_forecast_age_cap_across_models_and_scenarios():
+    assert list(forecast_horizons(35)) == list(range(1, 11))
+    assert list(forecast_horizons(44)) == [1]
+    assert not list(forecast_horizons(45))
+    for model in ("legacy", "omnicourt", "adaptive", "boosting", "ridge", "comps", "aging"):
+        path = f"/api/players/1966/projection?model={model}"
+        response = client.get(path)
+        assert response.status_code == 200
+        result = response.json()
+        assert 35 < result["current_age"] < 45
+        assert result["projection"][-1]["age"] == 45
+        assert len(result["projection"]) == 45 - result["current_age"]
+        assert result["peak_impact_projected"] == max(point["metrics"]["impact_score"]["median"]
+                                                      for point in result["projection"])
+        if "contributions" in result:
+            assert len(result["contributions"]) == len(result["projection"])
+    scenario = client.post("/api/players/1966/what-if?model=adaptive", json={"delta_bpg": 1}).json()
+    assert scenario["projection"][-1]["age"] == 45
+    compared = client.post("/api/compare?model=adaptive", json={"player_ids": ["1966"]}).json()
+    assert compared["players"][0]["projection"]["projection"][-1]["age"] == 45
 
 
 def test_season_roles_rookie_grades_and_sample_guards():

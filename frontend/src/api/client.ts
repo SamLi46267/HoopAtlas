@@ -8,6 +8,7 @@ import type {
   ResearchReport,
   CustomProspectResponse,
   PlayerDetailResponse,
+  PlayerPool,
   PlayerRow,
   ProjectionResponse,
   QuizDataResponse,
@@ -37,6 +38,8 @@ export const liveApi = {
     request<CareerReplay>(`/api/models/replays/${origin}/${encodeURIComponent(playerId)}`),
   getPlayers: (params: {
     search?: string;
+    pool?: PlayerPool;
+    prime?: boolean;
     season?: number | null;
     pos_group?: string;
     stable_starters_only?: boolean;
@@ -48,6 +51,8 @@ export const liveApi = {
   }) => {
     const sp = new URLSearchParams();
     if (params.search) sp.set('search', params.search);
+    if (params.pool) sp.set('pool', params.pool);
+    if (params.prime) sp.set('prime', 'true');
     if (params.season) sp.set('season', String(params.season));
     if (params.pos_group) sp.set('pos_group', params.pos_group);
     if (params.stable_starters_only) sp.set('stable_starters_only', 'true');

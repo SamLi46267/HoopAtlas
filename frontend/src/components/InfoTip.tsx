@@ -3,6 +3,16 @@ import { CircleHelp } from 'lucide-react';
 import { useLang } from '../i18n/LanguageContext';
 
 export const TERMS = {
+  forecast_age: [
+    'Forecast age limit', '预测年龄上限',
+    'Forecasts span up to ten seasons and stop after age 45. Actual career records and historical comparisons are preserved. Model tier probabilities retain their original calibration.',
+    '预测最多覆盖十个赛季，45 岁之后停止。保留实际生涯记录和历史对比。模型层级概率保持原有校准。',
+  ],
+  player_pool: [
+    'Player pool', '球员范围',
+    'Current players have a record this season. Historical players last appeared earlier. Prime shows their highest Impact Score season in the archive, preferring seasons with at least 350 minutes. Choose a year to see that season instead.',
+    '现役球员在本赛季有记录，历史球员的最近记录早于本赛季。巅峰数据取档案中综合影响力最高的赛季，优先选择出场至少 350 分钟的赛季。也可选择具体年份查看当季数据。',
+  ],
   impact_score: [
     'Impact Score', '综合影响力',
     'HoopAtlas’s era-adjusted box-score index combines scoring, efficiency, assists, rebounds, defense, turnovers and playing time. Around 0 is calibrated to an average starter; +4.5 to All-Star level. It is an estimate, not official BPM.',

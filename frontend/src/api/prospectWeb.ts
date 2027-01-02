@@ -1,4 +1,5 @@
 import type { CustomProspectResponse, ForecastModel, HistoricalComp, MetricBand, ProjectionResponse } from '../types';
+import { capForecastAge } from './forecastAge';
 
 type Numbers = Record<string, number>;
 type Level = Record<'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'tov' | 'fg_pen' | 'fg3_pen' | 'mpg_base' | 'strength_bonus', number>
@@ -171,5 +172,5 @@ export function estimateProspect(payload: Record<string, any>, model: ForecastMo
     scouting_report: { strengths_en: [], strengths_zh: [], swing_skills_en: [], swing_skills_zh: [], summary_en: '', summary_zh: '' },
     model_blend: { ml_weight: 0, comp_weight: 0, comp_pool_size: 0 },
   };
-  return { ...translated, projection: estimated };
+  return { ...translated, projection: capForecastAge(estimated) };
 }

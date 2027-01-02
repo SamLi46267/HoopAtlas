@@ -10,7 +10,7 @@ import { ShotProfile } from '../components/ShotProfile';
 import { WhatIfPanel } from '../components/WhatIfPanel';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { NbaTierBadge } from '../components/NbaTierBadge';
-import { InfoTip } from '../components/InfoTip';
+import { Explanation, InfoTip } from '../components/InfoTip';
 import { TableScroll } from '../components/TableScroll';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { SeriesTooltip } from '../components/ChartTooltip';
@@ -160,7 +160,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
               { l: 'APG', v: Number(latestSeason.apg).toFixed(1) },
               { l: 'TS%', v: `${(Number(latestSeason.ts_pct) * 100).toFixed(1)}%` },
               { l: 'MPG', v: Number(latestSeason.mpg).toFixed(1) },
-              { l: t('Peak Imp', '巅峰影响'), v: `${proj.peak_impact_projected >= 0 ? '+' : ''}${proj.peak_impact_projected.toFixed(1)}`, gold: true },
+              { l: t('Peak Imp', '巅峰影响'), v: proj.projection.length ? `${proj.peak_impact_projected >= 0 ? '+' : ''}${proj.peak_impact_projected.toFixed(1)}` : '—', gold: true },
             ].map((s) => (
               <div key={s.l} className="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-2 text-center">
                 <div className="text-[10px] text-slate-400 uppercase">{s.l}</div>
@@ -240,6 +240,9 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
               {proj.forecast_model === 'legacy'
                 ? t('ML drivers before blending', '融合前的机器学习归因')
                 : t('Projection drivers', '预测归因分析')}
+              {import.meta.env.MODE === 'pages' && proj.projection.length < 10 && <Explanation label={t('Archived model drivers', '存档模型归因')} className="ml-2 text-xs font-normal">
+                {t('Drivers use the original model horizon.', '归因采用原模型时间跨度。')}
+              </Explanation>}
             </h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from data.research import research_connection
-from ml.nba_tiers import DEVELOPMENT_METRICS, adjust_rim_protection, career_tier, development_weight, tier_summary
+from ml.nba_tiers import DEVELOPMENT_METRICS, MAX_FORECAST_AGE, adjust_rim_protection, career_tier, development_weight, forecast_horizons, tier_summary
 from ml.omnicourt import ARTIFACT, bundle as omni_bundle, predict as predict_omni, profile_data
 from ml.features import (
     MODEL_FEATURES,
@@ -84,7 +84,7 @@ def _predict_ml_peak_impact(X: np.ndarray, bundle: dict) -> float:
     return max(vals)
 
 
-def compute_projection_drivers(X: np.ndarray, bundle: dict) -> List[dict]:
+def compute_projection_drivers(X: np.ndarray, bundle: dict, horizons=(2, 3, 4)) -> List[dict]:
     """Fast batched counterfactual group ablation showing WHY the model produced this peak forecast."""
     baseline = bundle.get("baseline_feat")
     if baseline is None or len(baseline) != X.shape[1]:
@@ -108,7 +108,7 @@ def compute_projection_drivers(X: np.ndarray, bundle: dict) -> List[dict]:
                 batch[row_i, feat_idx[c]] = baseline[feat_idx[c]]
 
     preds_per_h = []
-    for h in (2, 3, 4):
+    for h in horizons:
         m = bundle["regressors"][h]["impact_score"]
         p = 0.65 * m["hgbr"].predict(batch) + 0.35 * m["ridge"].predict(batch)
         preds_per_h.append(p)
@@ -276,7 +276,10 @@ def _generate_scouting_report(
 
     top_tier = max(tier_probs, key=lambda x: x["probability"])
     age = int(round(feat["age"]))
-    if peak_impact >= 6.0:
+    if age >= MAX_FORECAST_AGE:
+        summary_en = f"No future NBA seasons projected beyond age {MAX_FORECAST_AGE}."
+        summary_zh = f"不预测 {MAX_FORECAST_AGE} 岁之后的 NBA 赛季。"
+    elif peak_impact >= 6.0:
         summary_en = (
             f"At age {age}, {player_name} projects on a franchise-cornerstone trajectory "
             f"(peak Impact {peak_impact:+.1f}). Most likely outcome: {top_tier['label_en']} ({top_tier['probability']:.0f}%)."
@@ -329,7 +332,7 @@ def predict_career(
     observed_tier: Optional[dict] = None,
     observed_history: Optional[List[Dict[str, Any]]] = None,
 ) -> dict:
-    """Run draft-aware hybrid 3-layer projection over next 10 seasons with attribution drivers."""
+    """Run draft-aware hybrid projection for up to 10 seasons, through age 45."""
     artifact = omni_bundle(ARTIFACT.stat().st_mtime_ns) if ARTIFACT.is_file() else None
     profile = profile_data(exclude_player_id, history, artifact["pool"]) if artifact else []
     tier = (observed_tier or career_tier(history, bio or {})) if exclude_player_id is not None else None
@@ -400,11 +403,11 @@ def predict_career(
         )
 
     trajectory: List[dict] = []
-    peak_impact = -5.0
+    peak_impact = -math.inf
     age_share = development_weight(tier, latest)
     age_path = {metric: latest[metric] for metric in DEVELOPMENT_METRICS}
     first_peer_share = comp_blend_weight
-    for h in range(1, 11):
+    for h in forecast_horizons(cur_age):
         proj_yr = cur_season + h
         proj_age = cur_age + h
         metrics_h: Dict[str, dict] = {}
@@ -529,7 +532,10 @@ def predict_career(
             }
         )
 
-    drivers = compute_projection_drivers(X, bundle) if include_drivers else []
+    if not trajectory:
+        peak_impact = float(latest["impact_score"])
+    driver_horizons = tuple(h for h in (2, 3, 4) if h <= len(trajectory)) or (1,)
+    drivers = compute_projection_drivers(X, bundle, driver_horizons) if include_drivers and trajectory else []
     scouting = _generate_scouting_report(feat, pos_group, tier_probs, peak_impact, player_name)
 
     result = {

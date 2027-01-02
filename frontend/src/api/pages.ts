@@ -1,5 +1,7 @@
 import type { liveApi } from './client';
-import type { CareerReplay, PlayerRow, PlayerDetailResponse, ProjectionResponse, CustomProspectResponse, QuizDataResponse, SummaryStats } from '../types';
+import type { CareerReplay, PlayerDetailResponse, ProjectionResponse, CustomProspectResponse, QuizDataResponse, SummaryStats } from '../types';
+import { explorerRoster, type SeasonRow as Season } from './explorerRoster';
+import { capForecastAge } from './forecastAge';
 import { adjustments, prospects } from './scenarios.json';
 import type { CareerSeason } from './careerHistory';
 
@@ -10,7 +12,7 @@ async function read<T>(name: string): Promise<T> {
   return response.json();
 }
 
-type Season = PlayerRow & { latest_season: number };
+let archive: Promise<ReturnType<typeof explorerRoster>> | undefined;
 const tiers = ['developing', 'rotation', 'starter', 'standout', 'elite'];
 const roster = new Map<string, Promise<Season[]>>();
 let summary: Promise<SummaryStats> | undefined;
@@ -36,7 +38,7 @@ async function forecast(id: string, model = 'legacy', rookie = false, preset?: n
   const key = model + (rookie ? '-rookie' : '') + (preset === undefined ? '' : '-' + preset);
   const result = (await playerForecasts(id))[key];
   if (!result) throw new Error('Forecast unavailable for this baseline');
-  return result;
+  return capForecastAge(result);
 }
 
 const prospectCache = new Map<string, Promise<unknown>>();
@@ -62,18 +64,28 @@ export const pagesApi: typeof liveApi = {
     }>('replay-' + origin);
     return { ...cases[id], horizons, sample };
   },
-  async getPlayers({ search, season, pos_group, stable_starters_only, rookies_only,
+  async getPlayers({ search, season, pool = 'mixed', prime, pos_group, stable_starters_only, rookies_only,
     sort_by = 'impact_score', order = 'desc', page = 1, limit = 30 }) {
-    const year = season ?? (rookies_only ? (await pagesApi.getSummary()).seasons_max : null);
-    const shard = 'players-' + (year ?? 'latest');
-    let pending = roster.get(shard);
-    if (!pending) {
-      pending = read<Season[]>(shard).catch(error => { roster.delete(shard); throw error; });
-      if (roster.size >= 5) roster.delete(roster.keys().next().value!);
-      roster.set(shard, pending);
+    const current = (await pagesApi.getSummary()).seasons_max;
+    const year = season ?? (pool === 'current' || (rookies_only && pool !== 'historical') ? current : null);
+    let rows: Season[];
+    if (!year && (prime || rookies_only)) {
+      archive ??= read<Season[]>('players').then(data => explorerRoster(data, current))
+        .catch(error => { archive = undefined; throw error; });
+      rows = (await archive)[rookies_only ? 'rookies' : 'previews'];
+    } else {
+      const shard = 'players-' + (year ?? 'latest');
+      let pending = roster.get(shard);
+      if (!pending) {
+        pending = read<Season[]>(shard).catch(error => { roster.delete(shard); throw error; });
+        if (roster.size >= 5) roster.delete(roster.keys().next().value!);
+        roster.set(shard, pending);
+      }
+      rows = await pending;
     }
     const query = search?.trim().toLowerCase() || '';
-    const matches = (await pending).filter(row =>
+    const matches = rows.filter(row =>
+      (pool === 'mixed' || (pool === 'current' ? row.latest_season === current : row.latest_season < current)) &&
       (!rookies_only || row.nba_tier.rookie) &&
       (!stable_starters_only || row.is_active_starter || row.is_stable_starter) &&
       (!pos_group || row.pos_group === pos_group) && row.full_name.toLowerCase().includes(query)
@@ -115,7 +127,7 @@ export const pagesApi: typeof liveApi = {
       const template = templates[index];
       const name = String(payload.name || template.input_summary.name).trim() || template.input_summary.name;
       return { ...template, input_summary: { ...template.input_summary, name },
-        projection: { ...template.projection, player_name: name } };
+        projection: capForecastAge({ ...template.projection, player_name: name }) };
     }
     const { estimateProspect } = await import('./prospectWeb');
     const [translation, references] = await Promise.all([

@@ -8,7 +8,7 @@ from threadpoolctl import threadpool_limits
 
 from data.research import COMPLETE, FIRST, profiles, research_connection
 from ml.features import TIER_INFO, TIER_LABELS, TARGETS, build_feature_row
-from ml.nba_tiers import blend_development, development_weight, tier_summary
+from ml.nba_tiers import blend_development, development_weight, forecast_horizons, tier_summary
 from ml.omni_features import (
     COMPONENTS, COLUMNS, EXTRA, GROUPS, OUTCOMES, VERSION, adjust, encode, neighbors, outcomes, peer_forecast,
 )
@@ -117,8 +117,9 @@ def predict(history, bio, pid, name, mode, include_drivers, artifact, profile, t
     current = np.tile([row[key] for key in TARGETS], (len(matrix), 1))
     trajectory, contributions, comps = [], [], []
     peaks = np.full(len(matrix), -np.inf)
+    pool_size = 0
     with threadpool_limits(limits=1):
-        for horizon in range(1, 11):
+        for horizon in forecast_horizons(age):
             matches = next(neighbors(pool, [0], cutoff, horizon, query))
             if horizon == 1:
                 comps = comparable_cards(pool, matches, cutoff)
@@ -149,6 +150,9 @@ def predict(history, bio, pid, name, mode, include_drivers, artifact, profile, t
     tiers = [{"tier": label, "label_en": TIER_INFO[label]["en"], "label_zh": TIER_INFO[label]["zh"],
               "color": TIER_INFO[label]["color"], "probability": round(float(probs.get(label, 0)) * 100, 1)}
              for label in reversed(TIER_LABELS)]
+    if not trajectory:
+        peaks.fill(row["impact_score"])
+        drivers = []
     peak = round(float(peaks[0]), 2)
     for driver, value in zip(drivers, peaks[1:]):
         delta = round(float(peaks[0] - value), 2)
@@ -157,8 +161,8 @@ def predict(history, bio, pid, name, mode, include_drivers, artifact, profile, t
                        "age": int(item["age"]), "is_projected": False, "survival_rate": 100.0,
                        "metrics": {metric: dict.fromkeys(("floor", "median", "ceiling"), item[metric])
                                    for metric in TARGETS}} for item in history[-5:]]
-    peer_weight = contributions[0]["impact_score"]["weights"]["comps"]
-    age_weight = contributions[0]["impact_score"]["weights"]["aging"] if tier else 0.0
+    peer_weight = contributions[0]["impact_score"]["weights"]["comps"] if contributions else 0.0
+    age_weight = contributions[0]["impact_score"]["weights"]["aging"] if tier and contributions else 0.0
     return {"player_name": name, "pos_group": pos, "current_age": age, "current_season": year,
             **tier_summary(tier, age_share, trajectory),
             "peak_impact_projected": peak, "history": history_points, "projection": trajectory,

@@ -123,8 +123,10 @@ export function ProjectionFanChart({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-white">
-            {showCareer ? t('Career history & forecast', '完整生涯与预测') : t('10-Year Career Development Fan (Floor / Median / Ceiling)', '未来 10 年发展预测区间（下限 / 中位 / 上限）')}
+            {showCareer ? t('Career history & forecast', '完整生涯与预测') : t('Career Development Fan (Floor / Median / Ceiling)', '生涯发展预测区间（下限 / 中位 / 上限）')}
             <InfoTip term="comps" />
+            <InfoTip term="forecast_age" />
+            {projection.projection.length < 10 && <span className="ml-2 text-xs text-amber-300">{t('Age 45 cap', '45岁上限')}</span>}
           </h3>
           <p className="text-xs text-slate-400">
             {projection.fallback && <span className="text-amber-300">{t('Model unavailable · Using Legacy Hybrid. ', '模型不可用 · 已切换到经典混合模型。')}</span>}
@@ -167,7 +169,7 @@ export function ProjectionFanChart({
           ))}
         </div>
       </div>
-      {!projection.web_approximation && <ModelMix projection={projection} metric={metric} />}
+      {!projection.web_approximation && projection.projection.length > 0 && <ModelMix projection={projection} metric={metric} />}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
         <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-slate-200" />{prospect ? t('Translated rookie baseline', '换算新秀基准') : t('Actual', '实际')}</span>
