@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpDown, BadgeCheck, Search, Sparkles, TrendingUp } from 'lucide-react';
 import { api } from '../api/client';
-import { players } from '../api/scenarios.json';
 import type { PlayerRow, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -87,12 +86,12 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <div className="section-label">{import.meta.env.MODE === 'pages' ? t('Web edition · 1992–93 to 2026–27', '网页版 · 1992–93 至 2026–27') : t('Scouting database · 1990–91 to 2026–27', '球探数据库 · 1990–91 至 2026–27')}</div>
+          <div className="section-label">{t('Scouting database', '球探数据库')} · {summary?.season_range.replace(' to ', t(' to ', ' 至 ')) ?? '1990–91'}</div>
           <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">{t('Player Explorer', '球员探索')}</h1>
           <Explanation label={t('Player Explorer', '球员探索')} className="block text-sm text-slate-400 mt-1">{t('Search, filter and open any player’s career projection.', '搜索、筛选并打开任意球员的生涯预测。')}</Explanation>
         </div>
         <span className="text-xs font-semibold text-cyan-300 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5">
-          {import.meta.env.MODE === 'pages' ? t('Selected players', '精选球员') : t('Local scouting data', '本地球探数据')}
+          {import.meta.env.MODE === 'pages' ? t('Available NBA roster', '可用 NBA 球员') : t('Local scouting data', '本地球探数据')}
         </span>
       </div>
       {/* Hero Stats Banner */}
@@ -177,7 +176,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder={import.meta.env.MODE === 'pages' ? t(`Search the ${players.length} featured players`, `搜索 ${players.length} 名精选球员`) : t('Search any NBA player (e.g. AJ Dybantsa, Kobe, Jokic)...', '搜索任意 NBA 球员（如 AJ Dybantsa, Kobe, Jokic）...')}
+            placeholder={t('Search any NBA player (e.g. AJ Dybantsa, Kobe, Jokic)...', '搜索任意 NBA 球员（如 AJ Dybantsa, Kobe, Jokic）...')}
             aria-label={t('Search NBA players', '搜索 NBA 球员')}
             className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
           />

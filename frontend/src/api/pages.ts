@@ -1,5 +1,5 @@
 import type { liveApi } from './client';
-import type { CareerReplay, PlayerRow, PlayerDetailResponse, ProjectionResponse, CustomProspectResponse, QuizDataResponse } from '../types';
+import type { CareerReplay, PlayerRow, PlayerDetailResponse, ProjectionResponse, CustomProspectResponse, QuizDataResponse, SummaryStats } from '../types';
 import { adjustments, prospects } from './scenarios.json';
 import type { CareerSeason } from './careerHistory';
 
@@ -12,11 +12,32 @@ async function read<T>(name: string): Promise<T> {
 
 type Season = PlayerRow & { latest_season: number };
 const tiers = ['developing', 'rotation', 'starter', 'standout', 'elite'];
-let roster: Season[] | undefined;
+const roster = new Map<string, Promise<Season[]>>();
+let summary: Promise<SummaryStats> | undefined;
 let careers: Record<string, CareerSeason[]> | undefined;
 const player = (id: string) => read<PlayerDetailResponse>(id);
-const forecast = (id: string, model = 'legacy', rookie = false) =>
-  read<ProjectionResponse>(id + '-' + model + (rookie ? '-rookie' : ''));
+const forecastCache = new Map<string, Promise<Record<string, ProjectionResponse>>>();
+async function playerForecasts(id: string) {
+  let pending = forecastCache.get(id);
+  if (!pending) {
+    pending = read<{ gzip: string }>('forecast-' + id).then(async ({ gzip }) => {
+      const bytes = Uint8Array.from(atob(gzip), character => character.charCodeAt(0));
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    }).catch(error => {
+      forecastCache.delete(id);
+      throw error;
+    });
+    if (forecastCache.size >= 12) forecastCache.delete(forecastCache.keys().next().value!);
+    forecastCache.set(id, pending);
+  }
+  return pending;
+}
+async function forecast(id: string, model = 'legacy', rookie = false, preset?: number): Promise<ProjectionResponse> {
+  const key = model + (rookie ? '-rookie' : '') + (preset === undefined ? '' : '-' + preset);
+  const result = (await playerForecasts(id))[key];
+  if (!result) throw new Error('Forecast unavailable for this baseline');
+  return result;
+}
 
 const prospectCache = new Map<string, Promise<unknown>>();
 function readProspect<T>(name: string): Promise<T> {
@@ -32,7 +53,7 @@ function readProspect<T>(name: string): Promise<T> {
 }
 
 export const pagesApi: typeof liveApi = {
-  getSummary: () => read('summary'),
+  getSummary: () => summary ??= read<SummaryStats>('summary').catch(error => { summary = undefined; throw error; }),
   getResearch: () => read('research'),
   getReplayCatalog: () => read('catalog'),
   async getCareerReplay(origin, id) {
@@ -43,10 +64,16 @@ export const pagesApi: typeof liveApi = {
   },
   async getPlayers({ search, season, pos_group, stable_starters_only, rookies_only,
     sort_by = 'impact_score', order = 'desc', page = 1, limit = 30 }) {
-    roster ??= await read<Season[]>('players');
+    const year = season ?? (rookies_only ? (await pagesApi.getSummary()).seasons_max : null);
+    const shard = 'players-' + (year ?? 'latest');
+    let pending = roster.get(shard);
+    if (!pending) {
+      pending = read<Season[]>(shard).catch(error => { roster.delete(shard); throw error; });
+      if (roster.size >= 5) roster.delete(roster.keys().next().value!);
+      roster.set(shard, pending);
+    }
     const query = search?.trim().toLowerCase() || '';
-    const matches = roster.filter(row =>
-      row.season === (season ?? (rookies_only ? 2027 : row.latest_season)) &&
+    const matches = (await pending).filter(row =>
       (!rookies_only || row.nba_tier.rookie) &&
       (!stable_starters_only || row.is_active_starter || row.is_stable_starter) &&
       (!pos_group || row.pos_group === pos_group) && row.full_name.toLowerCase().includes(query)
@@ -77,7 +104,7 @@ export const pagesApi: typeof liveApi = {
     const index = adjustments.findIndex(preset =>
       Object.entries(changes).every(([key, value]) => (preset[key as keyof typeof preset] ?? 0) === value));
     if (index < 0) throw new Error('Unknown preset');
-    return read(id + '-' + model + (rookie ? '-rookie-' : '-') + index);
+    return forecast(id, model, rookie, index);
   },
   async evaluateProspect(payload, model = 'legacy') {
     const index = prospects.findIndex(preset =>

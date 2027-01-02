@@ -26,7 +26,7 @@
 | --- | --- |
 | **[Open HoopAtlas now](https://samli46267.github.io/HoopAtlas/)** | **[Follow the local installation guide](#run-hoopatlas-locally)** |
 | Anyone can open it online. No installation or local servers required. | Runs on your own computer after installation and server startup. |
-| 30 featured players, built-in forecasts and What-If presets, comparisons, career replay, editable prospects and the 100-question playbook. | Full player database, all installed ML models, live inference, advanced What-If controls, data refresh and AI Agent integration. |
+| All available NBA player records from 1990–91 onward, including rookies, built-in forecasts and What-If presets, comparisons, career replay, editable prospects and the 100-question playbook. | Full player database, all installed ML models, live inference, advanced What-If controls, data refresh and AI Agent integration. |
 
 > [!IMPORTANT]
 > `http://127.0.0.1:5173` and `http://127.0.0.1:8000/docs` are **local-only addresses, not public websites**. They do not open unless the corresponding servers are running on your device. If you just want to try HoopAtlas, use the public GitHub Pages link above.
@@ -128,7 +128,9 @@ Learn through branching ten-player SVG court animations. Preview different decis
 
 ### Open the public website (no installation)
 
-**[Open the public GitHub Pages edition](https://samli46267.github.io/HoopAtlas/).** It runs in your browser with 30 selected players, precomputed Legacy and Adaptive forecasts, rookie comparisons, four What-If presets (including +1 BPG), editable prospect forecasts, career replays and the 100-question quiz. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
+**[Open the public GitHub Pages edition](https://samli46267.github.io/HoopAtlas/).** The roster covers every available player-season in the 1990–91 through current-season database, including first-year players with recorded games. Both Legacy and Adaptive ten-year forecasts and four What-If presets (including +1 BPG) are precomputed for each player, including confirmed rookie baselines. Historical forecasts describe the outlook from the selected recorded season, not a retired player's future today. Adaptive comparisons require earlier observable seasons; use Legacy Hybrid for retrospective comparisons when no earlier peers exist. Missing archive years, unconfirmed rookie seasons and unavailable photos are not invented. Player portraits use available verified sources and labeled initials where a real photograph cannot be loaded.
+
+The roster loads by season, and losslessly compressed forecast bundles load only when a player is opened. The [live data summary](https://samli46267.github.io/HoopAtlas/data/summary.json) reports actual coverage. Quiz scoring and matching run on your device. Custom prospects use the same rookie translation formulas and an approximate career forecast based on 144 synthetic reference profiles per model; the four original prospect presets retain their exact precomputed results. Run the local edition for full ML inference. Estimates and interpolated ranges are not independently calibrated.
 
 ### Career charts · 生涯图表
 
@@ -146,7 +148,7 @@ In **Prospect**, editing stats or scouting traits automatically refreshes rookie
 
 ### Daily data updates · 每日数据更新
 
-**Public website.** GitHub Actions checks ESPN box scores for the current regular season every day at **08:17 UTC (16:17 Beijing time)**, even when your computer is off. GitHub can queue the job, and new games appear only after the source reports them. The job recalculates forecasts with the existing models, checks player coverage, statistics and forecast ranges, then publishes changed data to GitHub Pages. It checks the live player list and [data summary](https://samli46267.github.io/HoopAtlas/data/summary.json) against the published files. The summary's `last_sync_utc` marks the data snapshot, not every scheduled check. Unchanged data or failed validation leaves the previous snapshot in place.
+**Public website.** GitHub Actions checks ESPN box scores for the current regular season every day at **08:17 UTC (16:17 Beijing time)**, even when your computer is off. GitHub can queue the job, and new games appear only after the source reports them. The job includes newly appearing players, refreshes forecasts whose inputs changed, reuses unchanged model outputs, checks full roster coverage and forecast ranges, and publishes changed data to GitHub Pages. It checks the live player list and [data summary](https://samli46267.github.io/HoopAtlas/data/summary.json) against the published files. The summary's `last_sync_utc` marks the data snapshot, not every scheduled check. Unchanged data or failed validation leaves the previous snapshot in place. Tracking and archival research data have independent coverage limitations.
 
 **Local edition.** Your local database is separate. Use **Model Lab → Sync Live 2026–27 Stats** or the current-season command in step 2 below to update it. Neither daily updates nor Live Sync retrain the models or refresh the separate tracking and replay archives.
 

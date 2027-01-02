@@ -350,7 +350,7 @@ export function PlayerProjectionPage({ playerId, rookie, onBack, onSelectPlayer,
           )}
         </div>
 
-        {!proj.comps.length && <p className="text-sm text-slate-400">{t('No earlier comparable seasons in the research window.', '研究区间内暂无更早的相似赛季。')}</p>}
+        {!proj.comps.length && <p className="text-sm text-slate-400">{t('No earlier comparable seasons in the research window. Switch to Legacy Hybrid for retrospective comparisons.', '研究区间内暂无更早的相似赛季。切换至经典混合模型可查看回顾性对比。')}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {proj.comps.map((c) => {
             const active = overlayComp?.player_id === c.player_id && overlayComp.comp_season === c.comp_season;

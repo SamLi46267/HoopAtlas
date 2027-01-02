@@ -67,8 +67,8 @@ export function PlayerAvatar({
   const commonsFile = playerId ? commonsFiles[playerId] : undefined;
   const commons = commonsFile ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsFile)}?width=256` : undefined;
   const sources = playerId && knownMissing.has(playerId)
-    ? [thumbnail, archive, historical, commons, alternative]
-    : [thumbnail, primary, alternative, nba];
+    ? [thumbnail, archive, historical, commons, alternative, nba]
+    : [thumbnail, primary, alternative, nba, archive, historical, commons];
   const imageSrc = sources.find(
     (candidate) => candidate && !unavailableAvatars.has(candidate) && !failedSources.includes(candidate)
   );
@@ -100,7 +100,7 @@ export function PlayerAvatar({
           alt=""
           width={size}
           height={size}
-          loading={size >= 40 && imageSrc !== historical && imageSrc !== commons ? 'eager' : 'lazy'}
+          loading={size >= 80 ? 'eager' : 'lazy'}
           decoding="async"
           style={imageSrc === cached?.path && cached.framing ? { objectPosition: 'center top', transform: cached.framing } : undefined}
           onLoad={() => setLoadedSrc(imageSrc)}
