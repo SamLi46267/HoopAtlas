@@ -6,7 +6,7 @@ import { SkeletonLoader } from './components/SkeletonLoader';
 import { api } from './api/client';
 import { ForecastProvider } from './components/ForecastSettings';
 import { MeasurementProvider } from './components/MeasurementSettings';
-import type { SummaryStats } from './types';
+import type { PlayerRow, SummaryStats } from './types';
 import type { ReviewSnapshot } from './components/AgentReviewButton';
 
 // Route-level code splitting for faster initial page load
@@ -36,6 +36,8 @@ function AppInner() {
   const scrollPositions = useRef<Partial<Record<NavTab, number>>>({});
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>('5142718');
   const [rookie, setRookie] = useState(false);
+  const [primePlayers, setPrimePlayers] = useState<PlayerRow[]>([]);
+  const [comparePrime, setComparePrime] = useState(false);
   const [summary, setSummary] = useState<SummaryStats | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quizFocus, setQuizFocus] = useState(false);
@@ -87,10 +89,16 @@ function AppInner() {
   };
 
   const pages = {
-    explorer: <ExplorerPage onSelectPlayer={handleSelectPlayer} summary={summary} />,
+    explorer: <ExplorerPage onSelectPlayer={handleSelectPlayer} summary={summary}
+      primePlayers={primePlayers} onPrimeChange={setPrimePlayers} onComparePrime={() => {
+        setComparePrime(true);
+        scrollPositions.current.compare = 0;
+        navigate('compare');
+      }} />,
     projection: <PlayerProjectionPage playerId={selectedPlayerId} rookie={rookie}
       onBack={() => navigate('explorer')} onSelectPlayer={handleSelectPlayer} onReview={onReview} />,
-    compare: <ComparePage onSelectPlayer={handleSelectPlayer} onReview={onReview} />,
+    compare: <ComparePage onSelectPlayer={handleSelectPlayer} onReview={onReview}
+      primePlayers={primePlayers} onPrimeChange={setPrimePlayers} prime={comparePrime} onPrimeMode={setComparePrime} />,
     prospect: <CustomProspectPage summary={summary} onSelectPlayer={handleSelectPlayer} onReview={onReview} />,
     quiz: <PlaystyleQuizPage onSelectPlayer={handleSelectPlayer} focusMode={quizFocus}
       onFocusModeChange={setQuizFocus} active={activeTab === 'quiz'}

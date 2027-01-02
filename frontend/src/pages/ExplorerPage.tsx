@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpDown, BadgeCheck, Search, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, GitCompare, Search, Sparkles, TrendingUp, X } from 'lucide-react';
 import { api } from '../api/client';
 import type { PlayerPool, PlayerRow, SummaryStats } from '../types';
 import { useLang } from '../i18n/LanguageContext';
@@ -12,6 +12,9 @@ import { TableScroll } from '../components/TableScroll';
 interface ExplorerPageProps {
   onSelectPlayer: (playerId: string, rookie?: boolean) => void;
   summary: SummaryStats | null;
+  primePlayers: PlayerRow[];
+  onPrimeChange: (players: PlayerRow[]) => void;
+  onComparePrime: () => void;
 }
 
 const PAGE_SIZE = 25;
@@ -24,10 +27,10 @@ const FEATURED = [
   { id: '3975', name: 'Stephen Curry', tag_en: 'Gravity Goat', tag_zh: '空间天花板', accent: 'from-rose-500/20 to-amber-500/5 border-rose-500/35' },
 ];
 
-export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
+export function ExplorerPage({ onSelectPlayer, summary, primePlayers, onPrimeChange, onComparePrime }: ExplorerPageProps) {
   const { t } = useLang();
   const [search, setSearch] = useState('');
-  const [pool, setPool] = useState<PlayerPool>('current');
+  const [pool, setPool] = useState<Exclude<PlayerPool, 'mixed'>>('current');
   const [season, setSeason] = useState<string>('');
   const [posGroup, setPosGroup] = useState<string>('');
   const [stableOnly, setStableOnly] = useState<boolean>(false);
@@ -40,6 +43,10 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
   const [loading, setLoading] = useState<boolean>(true);
   const [failed, setFailed] = useState(false);
   const prime = pool !== 'current' && !season && !rookiesOnly;
+  const comparing = pool === 'prime' && prime;
+  const showPrime = (year: number) => prime || (season === 'mixed' && year < endYear);
+  const picked = (id: string) => primePlayers.some(player => player.player_id === id);
+  const removePrime = (id: string) => onPrimeChange(primePlayers.filter(player => player.player_id !== id));
 
   useEffect(() => {
     let active = true;
@@ -49,9 +56,9 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
       try {
         const res = await api.getPlayers({
           search,
-          pool,
-          prime,
-          season: season && season !== 'latest' ? Number(season) : null,
+          pool: pool === 'prime' && (season === 'mixed' || season === 'latest') ? 'mixed' : pool,
+          prime: prime || season === 'mixed',
+          season: Number(season) || null,
           pos_group: posGroup || undefined,
           stable_starters_only: stableOnly,
           rookies_only: rookiesOnly,
@@ -95,7 +102,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
   const seasonCount = endYear - (summary?.seasons_min ?? 1991) + 1;
   const seasonOptions = Array.from({ length: seasonCount }, (_, index) => endYear - index)
     .filter(year => pool !== 'historical' || year < endYear);
-  const pools = { current: t('Current', '现役'), historical: t('Historical', '历史'), mixed: t('Mixed', '混合') };
+  const pools = { current: t('Current', '现役'), historical: t('Historical', '历史'), prime: t('Prime', '巅峰') };
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const firstPage = Math.max(1, Math.min(page - 2, totalPages - 4));
   const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, index) => firstPage + index);
@@ -155,11 +162,16 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
 
       <div className="flex items-center gap-2">
         <div role="group" aria-label={t('Player pool', '球员范围')} className="flex rounded-xl border border-slate-700 bg-slate-900 p-1 text-sm font-semibold">
-          {(Object.keys(pools) as PlayerPool[]).map(value => (
+          {(Object.keys(pools) as (keyof typeof pools)[]).map(value => (
             <button key={value} type="button" aria-pressed={pool === value}
               onClick={() => {
                 if (value === pool) return;
                 setPool(value);
+                if (value === 'prime' && rookiesOnly) {
+                  setRookiesOnly(false);
+                  setSortBy('impact_score');
+                  setOrder('desc');
+                }
                 setSeason('');
                 setPage(1);
                 setLoading(true);
@@ -179,7 +191,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
         <div className="flex items-center gap-2 mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
           <span>{pool === 'current' ? t('Featured Prospects & Benchmarks', '焦点新秀与历史标杆')
-            : prime && pool === 'historical' ? t('Prime seasons', '巅峰赛季') : t('Season previews', '赛季预览')}</span>
+            : prime ? t('Prime seasons', '巅峰赛季') : t('Season previews', '赛季预览')}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
           {pool !== 'current' && loading ? FEATURED.map(card => (
@@ -192,7 +204,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold text-white">{row.full_name}</div>
                   <div className="text-xs text-slate-300">
-                    {prime && row.season < endYear && <b className="text-amber-300">{t('Prime', '巅峰')} · </b>}
+                    {showPrime(row.season) && <b className="text-amber-300">{t('Prime', '巅峰')} · </b>}
                     {row.season_label} · {row.team || 'NBA'}
                   </div>
                 </div>
@@ -248,14 +260,14 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
           aria-label={t('Filter season', '筛选赛季')}
           onChange={(e) => {
             setSeason(e.target.value);
+            setLoading(true);
             setPage(1);
           }}
           className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 cursor-pointer"
         >
-          <option value="">{rookiesOnly
-            ? pool === 'historical' ? t('All rookie years', '全部新秀赛季') : t('Current season', '本赛季')
-            : pool === 'historical' ? t('Prime season', '巅峰赛季')
-            : pool === 'mixed' ? t('Current + prime', '现役 + 历史巅峰') : t('Current season', '本赛季')}</option>
+          <option value="">{pool === 'current' ? t('Current season', '本赛季')
+            : rookiesOnly ? t('All rookie years', '全部新秀赛季') : t('Prime season', '巅峰赛季')}</option>
+          {pool === 'prime' && !rookiesOnly && <option value="mixed">{t('Current + historical primes', '现役本季 + 历史巅峰')}</option>}
           {pool !== 'current' && !rookiesOnly && <option value="latest">{t('Latest Season', '各球员最新赛季')}</option>}
           {seasonOptions.map((yr) => (
             <option key={yr} value={yr}>
@@ -280,7 +292,8 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
         </select>
 
         <button type="button" aria-pressed={rookiesOnly} onClick={() => {
-          if (season === 'latest') setSeason('');
+          if (season === 'latest' || season === 'mixed') setSeason('');
+          setLoading(true);
           setRookiesOnly(!rookiesOnly);
           setSortBy(rookiesOnly ? 'impact_score' : 'rookie_tier');
           setOrder('desc');
@@ -306,6 +319,21 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
 
       {/* Table */}
       <div className="rounded-2xl border border-slate-800 bg-[#0c1322] overflow-hidden">
+        {comparing && (
+          <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-800">
+            <button type="button" onClick={onComparePrime}
+              className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 cursor-pointer hover:bg-amber-300 motion-safe:active:scale-95 transition">
+              <GitCompare size={15} />{t('Compare primes', '巅峰对比')} · {primePlayers.length}/3
+            </button>
+            {primePlayers.map(player => (
+              <button key={player.player_id} type="button" onClick={() => removePrime(player.player_id)}
+                aria-label={t(`Remove ${player.full_name}`, `移除 ${player.full_name}`)}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white hover:border-rose-400 cursor-pointer">
+                {player.full_name} · {player.season_label}<X size={14} />
+              </button>
+            ))}
+          </div>
+        )}
         <TableScroll label={t('Player season statistics', '球员赛季数据')}>
           <table className="w-full min-w-[1060px] text-sm">
             <thead>
@@ -369,6 +397,12 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
                   >
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5 max-w-[290px]">
+                        {comparing && <input type="checkbox" className="size-4 shrink-0 accent-amber-400 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          aria-label={t(`Compare ${r.full_name} in their prime`, `对比 ${r.full_name} 的巅峰赛季`)}
+                          checked={picked(r.player_id)}
+                          disabled={primePlayers.length >= 3 && !picked(r.player_id)}
+                          onClick={event => event.stopPropagation()}
+                          onChange={event => event.target.checked ? onPrimeChange([...primePlayers, r]) : removePrime(r.player_id)} />}
                         <PlayerAvatar playerId={r.player_id} src={r.headshot_url} name={r.full_name} size={32} />
                         <div className="min-w-0">
                           <div className="font-semibold text-white truncate flex items-center gap-1.5">
@@ -388,7 +422,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
                     <td className="px-2 py-2.5 min-w-[166px]"><NbaTierBadge tier={r.nba_tier} compact /></td>
                     <td className="px-2 py-2.5 text-xs tabular-nums whitespace-nowrap text-slate-300">
                       {r.season_label}
-                      {prime && r.season < endYear && <span className="block font-semibold text-amber-300">{t('Prime', '巅峰')}</span>}
+                      {showPrime(r.season) && <span className="block font-semibold text-amber-300">{t('Prime', '巅峰')}</span>}
                     </td>
                     <td className="px-2 py-2.5 text-center">
                       <span className="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">

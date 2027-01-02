@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../api/client';
+import { primeStat } from '../api/explorerRoster';
 import type { CompareEntry, PlayerRow, ProjectionPoint } from '../types';
 import { useLang } from '../i18n/LanguageContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -29,10 +30,15 @@ import { AgentReviewButton, type ReviewHandler } from '../components/AgentReview
 import { actualPoints, alignmentKey, careerAlignment, forecastPoints } from '../api/careerHistory';
 import { CareerToggle } from '../components/CareerToggle';
 import { useMeasurements } from '../components/MeasurementSettings';
+import { TableScroll } from '../components/TableScroll';
 
 interface ComparePageProps {
   onSelectPlayer: (playerId: string, rookie?: boolean) => void;
   onReview?: ReviewHandler;
+  prime: boolean;
+  onPrimeMode: (prime: boolean) => void;
+  primePlayers: PlayerRow[];
+  onPrimeChange: (players: PlayerRow[]) => void;
 }
 
 const COLORS = ['#f59e0b', '#38bdf8', '#10b981'];
@@ -61,7 +67,62 @@ const PRESETS = [
   },
 ];
 
-export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
+function PrimeStats({ players }: { players: PlayerRow[] }) {
+  const { t } = useLang();
+  const metrics = [
+    ['impact_score', t('Impact', '影响力')], ['ppg', t('PTS', '得分')], ['rpg', t('REB', '篮板')],
+    ['apg', t('AST', '助攻')], ['spg', t('STL', '抢断')], ['bpg', t('BLK', '盖帽')],
+    ['ts_pct', t('TS%', '真实命中率')], ['fg_pct', t('FG%', '投篮命中率')],
+    ['fg3_pct', t('3P%', '三分命中率')], ['ft_pct', t('FT%', '罚球命中率')],
+    ['tov', t('TOV', '失误')], ['mpg', t('MPG', '场均分钟')], ['gp', t('Games', '场次')],
+  ] as const;
+  const label = t('Prime season comparison', '巅峰赛季对比');
+  return (
+    <section className="rounded-2xl border border-slate-800 bg-[#0c1322] overflow-hidden">
+      <h2 className="p-4 text-sm font-bold text-white">{label} <InfoTip term="player_pool" /></h2>
+      <TableScroll label={label}>
+        <table className="w-full text-sm text-center">
+          <thead className="bg-slate-900/70">
+            <tr>
+              <th scope="col" className="px-4 text-left text-slate-400">{t('Player', '球员')}</th>
+              {players.map((player, index) => (
+                <th key={player.player_id} scope="col" className="min-w-40 px-3 py-4">
+                  <div style={{ color: COLORS[index] }}>{player.full_name}</div>
+                  <div className="mt-1 text-white">{player.season_label} · {player.team || 'NBA'}</div>
+                  <div className="mb-2 text-xs text-slate-300">{t(`Age ${player.age}`, `${player.age} 岁`)}</div>
+                  <NbaTierBadge tier={player.nba_tier} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {metrics.map(([key, name]) => {
+              const percentage = key.endsWith('_pct');
+              const values = players.map(player => primeStat(player[key], key));
+              const valid = values.filter(value => value !== null);
+              const best = key === 'tov' ? Math.min(...valid) : Math.max(...valid);
+              return (
+                <tr key={key} className="hover:bg-slate-800/40">
+                  <th scope="row" className="px-4 py-2 text-left whitespace-nowrap text-slate-300">
+                    {name}{(key === 'impact_score' || key === 'ts_pct') && <InfoTip term={key} />}
+                  </th>
+                  {values.map((value, index) => (
+                    <td key={players[index].player_id} className={valid.length > 1 && value === best
+                      ? 'font-bold text-amber-300 bg-amber-500/5' : 'text-slate-200'}>
+                      {value === null ? '—' : value.toFixed(key === 'gp' ? 0 : 1) + (percentage ? '%' : '')}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
+    </section>
+  );
+}
+
+export function ComparePage({ onSelectPlayer, onReview, prime, onPrimeMode, primePlayers, onPrimeChange }: ComparePageProps) {
   const { lang, t } = useLang();
   const { length, weight } = useMeasurements();
   const { model } = useForecast();
@@ -76,8 +137,10 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
   const alignment = !showCareer && alignMode === 'career' ? 'offset' : alignMode;
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState<PlayerRow[]>([]);
+  const lineup = prime ? primePlayers : entries.map(entry => entry.player);
 
   useEffect(() => {
+    if (prime) return;
     setFailed(false);
     if (selectedIds.length === 0) {
       setEntries([]);
@@ -98,35 +161,32 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
     return () => {
       active = false;
     };
-  }, [selectedIds, model, rookie]);
+  }, [selectedIds, model, rookie, prime]);
 
   useEffect(() => {
-    if (!search.trim()) {
-      setSearchResults([]);
-      return;
-    }
+    setSearchResults([]);
+    if (!search.trim()) return;
+    let active = true;
     const timer = setTimeout(() => {
       api
-        .getPlayers({ search, limit: 6 })
-        .then((res) => setSearchResults(res.items))
+        .getPlayers({ search, pool: prime ? 'prime' : 'mixed', limit: 6 })
+        .then((res) => { if (active) setSearchResults(res.items); })
         .catch(() => {});
     }, 150);
-    return () => clearTimeout(timer);
-  }, [search]);
+    return () => { active = false; clearTimeout(timer); };
+  }, [search, prime]);
 
-  const addPlayer = (pid: string) => {
-    if (selectedIds.includes(pid)) return;
-    if (selectedIds.length >= 3) {
-      setSelectedIds([...selectedIds.slice(0, 2), pid]);
-    } else {
-      setSelectedIds([...selectedIds, pid]);
-    }
+  const addPlayer = (player: PlayerRow) => {
+    if (prime ? primePlayers.some(row => row.player_id === player.player_id) : selectedIds.includes(player.player_id)) return;
+    if (prime) onPrimeChange([...primePlayers, player]);
+    else setSelectedIds([...selectedIds.slice(0, 2), player.player_id]);
     setSearch('');
     setSearchResults([]);
   };
 
   const removePlayer = (pid: string) => {
-    setSelectedIds((prev) => prev.filter((id) => id !== pid));
+    if (prime) onPrimeChange(primePlayers.filter(player => player.player_id !== pid));
+    else setSelectedIds((prev) => prev.filter((id) => id !== pid));
   };
 
   const lineData = useMemo(() => {
@@ -191,7 +251,17 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
           </Explanation>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {PRESETS.map((pr) => (
+          <div className="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5">
+            {[false, true].map(mode => (
+              <button key={String(mode)} type="button" aria-pressed={mode === prime}
+                onClick={() => { setSearch(''); setSearchResults([]); onPrimeMode(mode); }}
+                className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer ${prime === mode
+                  ? 'bg-slate-800 text-[var(--lab-focus)]' : 'text-slate-400 hover:text-white'}`}>
+                {mode ? t('Prime', '巅峰') : t('Projections', '预测')}
+              </button>
+            ))}
+          </div>
+          {!prime && PRESETS.map((pr) => (
             <button
               key={pr.en}
               onClick={() => {
@@ -208,41 +278,41 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
 
       {/* Player Selector Bar */}
       <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 flex flex-wrap items-center gap-3">
-        <ModelPicker />
-        {onReview && <AgentReviewButton disabled={loading || failed || !entries.length}
+        {prime ? <span className="font-semibold text-sm text-amber-300">{t('Prime', '巅峰')} · {primePlayers.length}/3</span> : <ModelPicker />}
+        {!prime && onReview && <AgentReviewButton disabled={loading || failed || !entries.length}
           onClick={() => onReview({ source: 'compare', title: entries.map((entry) => entry.player.full_name).join(' · '),
             evidence: { requested_model: model, rookie, metric, alignment, players: entries } })} />}
-        <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+        {!prime && <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
           <input type="checkbox" className="accent-amber-400" checked={rookie}
             onChange={(event) => setRookie(event.target.checked)} />
           {t('Rookie seasons', '新秀赛季')}
-        </label>
-        {entries.map((e, i) => (
+        </label>}
+        {lineup.map((player, i) => (
           <div
-            key={e.player.player_id}
+            key={player.player_id}
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-slate-900/80"
             style={{ borderColor: COLORS[i] }}
           >
             <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i] }} />
-            <PlayerAvatar playerId={e.player.player_id} src={e.player.headshot_url} name={e.player.full_name} size={24} />
+            <PlayerAvatar playerId={player.player_id} src={player.headshot_url} name={player.full_name} size={24} />
             <button
-              disabled={loading || failed}
-              onClick={() => onSelectPlayer(e.player.player_id, rookie)}
+              disabled={!prime && (loading || failed)}
+              onClick={() => onSelectPlayer(player.player_id, !prime && rookie)}
               className="text-xs font-bold text-white hover:underline cursor-pointer"
             >
-              {e.player.full_name}
+              {player.full_name}
             </button>
             <button
-              onClick={() => removePlayer(e.player.player_id)}
+              onClick={() => removePlayer(player.player_id)}
               className="text-slate-400 hover:text-rose-400 cursor-pointer ml-1"
-              aria-label={t(`Remove ${e.player.full_name}`, `移除 ${e.player.full_name}`)}
+              aria-label={t(`Remove ${player.full_name}`, `移除 ${player.full_name}`)}
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         ))}
 
-        {selectedIds.length < 3 && (
+        {(prime ? primePlayers : selectedIds).length < 3 && (
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -256,7 +326,8 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
                 {searchResults.map((r) => (
                   <button
                     key={r.player_id}
-                    onClick={() => addPlayer(r.player_id)}
+                    disabled={lineup.some(player => player.player_id === r.player_id)}
+                    onClick={() => addPlayer(r)}
                     className="w-full flex items-center justify-between px-3 py-2 hover:bg-slate-800 text-xs cursor-pointer"
                   >
                     <span className="flex items-center gap-2 min-w-0 text-left font-semibold text-white">
@@ -273,7 +344,10 @@ export function ComparePage({ onSelectPlayer, onReview }: ComparePageProps) {
         )}
       </div>
 
-      {loading ? (
+      {prime ? (
+        primePlayers.length ? <PrimeStats players={primePlayers} /> :
+          <p role="status" className="text-sm text-slate-300">{t('Search for current or historical players to compare their best recorded seasons.', '搜索现役或历史球员，对比各自的巅峰赛季。')}</p>
+      ) : loading ? (
         <SkeletonLoader label={t('Loading side-by-side comparison...', '正在加载对比数据...')} />
       ) : failed ? (
         <p role="status" className="text-sm text-amber-300">{rookie

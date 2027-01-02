@@ -34,6 +34,13 @@ def test_explorer_pools_and_prime_previews():
     assert not players("current", search="Kobe Bryant")["items"]
     peak = players("historical", search="Kobe Bryant")["items"][0]
     assert peak == players("mixed", search="Kobe Bryant")["items"][0]
+    assert peak == players("prime", search="Kobe Bryant")["items"][0]
+    assert players("prime")["total"] == current["total"] + historical["total"]
+    latest = players("mixed", search="LeBron James")["items"][0]
+    best = players("prime", search="LeBron James", prime=False)["items"][0]
+    assert best["season"] < latest["season"] == 2027
+    assert best["impact_score"] > latest["impact_score"]
+    assert players("prime", search="LeBron James", season=2027)["items"] == [latest]
     final = players("historical", search="Kobe Bryant", season=2016)["items"][0]
     assert final["season"] == 2016 and peak["impact_score"] > final["impact_score"]
     rookie = players("historical", search="Kobe Bryant", rookies_only=True)["items"][0]

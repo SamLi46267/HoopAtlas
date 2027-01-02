@@ -67,12 +67,12 @@ export const pagesApi: typeof liveApi = {
   async getPlayers({ search, season, pool = 'mixed', prime, pos_group, stable_starters_only, rookies_only,
     sort_by = 'impact_score', order = 'desc', page = 1, limit = 30 }) {
     const current = (await pagesApi.getSummary()).seasons_max;
-    const year = season ?? (pool === 'current' || (rookies_only && pool !== 'historical') ? current : null);
+    const year = season ?? (pool === 'current' || (rookies_only && pool === 'mixed') ? current : null);
     let rows: Season[];
-    if (!year && (prime || rookies_only)) {
+    if (!year && (pool === 'prime' || prime || rookies_only)) {
       archive ??= read<Season[]>('players').then(data => explorerRoster(data, current))
         .catch(error => { archive = undefined; throw error; });
-      rows = (await archive)[rookies_only ? 'rookies' : 'previews'];
+      rows = (await archive)[rookies_only ? 'rookies' : pool === 'prime' ? 'prime' : 'previews'];
     } else {
       const shard = 'players-' + (year ?? 'latest');
       let pending = roster.get(shard);
@@ -85,7 +85,7 @@ export const pagesApi: typeof liveApi = {
     }
     const query = search?.trim().toLowerCase() || '';
     const matches = rows.filter(row =>
-      (pool === 'mixed' || (pool === 'current' ? row.latest_season === current : row.latest_season < current)) &&
+      (pool === 'mixed' || pool === 'prime' || (pool === 'current' ? row.latest_season === current : row.latest_season < current)) &&
       (!rookies_only || row.nba_tier.rookie) &&
       (!stable_starters_only || row.is_active_starter || row.is_stable_starter) &&
       (!pos_group || row.pos_group === pos_group) && row.full_name.toLowerCase().includes(query)

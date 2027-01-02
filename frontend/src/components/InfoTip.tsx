@@ -10,8 +10,8 @@ export const TERMS = {
   ],
   player_pool: [
     'Player pool', '球员范围',
-    'Current players have a record this season. Historical players last appeared earlier. Prime shows their highest Impact Score season in the archive, preferring seasons with at least 350 minutes. Choose a year to see that season instead.',
-    '现役球员在本赛季有记录，历史球员的最近记录早于本赛季。巅峰数据取档案中综合影响力最高的赛季，优先选择出场至少 350 分钟的赛季。也可选择具体年份查看当季数据。',
+    'Current players have a record this season. Historical players last appeared earlier. Prime includes both groups. Each stat line comes from one recorded season: highest Impact Score, preferring seasons with at least 350 minutes. Ties favor more games, then the later season. Select up to three players to compare.',
+    '现役球员在本赛季有记录，历史球员的最近记录早于本赛季。巅峰模式涵盖两组球员。每位球员的全部数据均来自同一真实赛季：优先选择出场至少 350 分钟且综合影响力最高的赛季。同分时先看出场场次，再选较近的赛季。最多可选择三人对比。'
   ],
   impact_score: [
     'Impact Score', '综合影响力',

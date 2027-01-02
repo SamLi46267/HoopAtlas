@@ -1,5 +1,5 @@
 export type Lang = 'en' | 'zh';
-export type PlayerPool = 'current' | 'historical' | 'mixed';
+export type PlayerPool = 'current' | 'historical' | 'mixed' | 'prime';
 
 type NbaLevel = 'superstar' | 'star' | 'all_star' | 'starter' | 'bench';
 export interface NbaTier {

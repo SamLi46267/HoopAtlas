@@ -189,7 +189,7 @@ def list_players(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=30, ge=1, le=100),
     rookies_only: bool = Query(default=False),
-    pool: Literal["current", "historical", "mixed"] = "mixed",
+    pool: Literal["current", "historical", "mixed", "prime"] = "mixed",
     prime: bool = False,
 ):
     allowed_sorts = {
@@ -215,10 +215,10 @@ def list_players(
             SELECT 1 FROM player_seasons prior WHERE prior.player_id = ps.player_id
             AND prior.season < ps.season AND prior.gp > 0
         )"""
-        if pool != "mixed":
+        if pool in ("current", "historical"):
             where_clauses.append("p.latest_season = ?" if pool == "current" else "p.latest_season < ?")
             params.append(CURRENT)
-        if rookies_only and pool == "historical" and season is None:
+        if rookies_only and pool in ("historical", "prime") and season is None:
             where_clauses.append("""(ps.player_id, ps.season) IN (
                 SELECT player_id, MIN(season) FROM player_seasons WHERE gp > 0 GROUP BY player_id
             )""")
@@ -231,13 +231,16 @@ def list_players(
         if season is not None:
             where_clauses.append("ps.season = ?")
             params.append(season)
-        elif prime and not rookies_only and pool != "current":
-            where_clauses.append("""ps.season = CASE WHEN p.latest_season = ? THEN p.latest_season ELSE (
+        elif not rookies_only and (pool == "prime" or (prime and pool != "current")):
+            best_season = """(
                 SELECT best.season FROM player_seasons best WHERE best.player_id = p.player_id
                 ORDER BY (best.minutes >= 350) DESC, best.impact_score DESC, best.gp DESC, best.season DESC
                 LIMIT 1
-            ) END""")
-            params.append(CURRENT)
+            )"""
+            if pool == "mixed":
+                best_season = f"CASE WHEN p.latest_season = ? THEN p.latest_season ELSE {best_season} END"
+                params.append(CURRENT)
+            where_clauses.append(f"ps.season = {best_season}")
         elif not rookies_only:
             where_clauses.append("ps.season = p.latest_season")
 
