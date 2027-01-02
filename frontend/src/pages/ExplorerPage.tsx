@@ -14,6 +14,8 @@ interface ExplorerPageProps {
   summary: SummaryStats | null;
 }
 
+const PAGE_SIZE = 25;
+
 const FEATURED = [
   { id: '5142718', name: 'AJ Dybantsa', tag_en: '2026 #1 Rookie', tag_zh: '2026 状元新秀', accent: 'from-amber-500/20 to-orange-500/5 border-amber-500/40' },
   { id: '5104157', name: 'Victor Wembanyama', tag_en: 'Generational Big', tag_zh: '划时代怪兽', accent: 'from-cyan-500/20 to-sky-500/5 border-cyan-500/35' },
@@ -50,7 +52,7 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
           sort_by: sortBy,
           order,
           page,
-          limit: 25,
+          limit: PAGE_SIZE,
         });
         if (active) {
           setRows(res.items);
@@ -81,6 +83,9 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
   const endYear = summary?.seasons_max ?? 2027;
   const seasonCount = endYear - (summary?.seasons_min ?? 1991) + 1;
   const seasonOptions = Array.from({ length: seasonCount }, (_, index) => endYear - index);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const firstPage = Math.max(1, Math.min(page - 2, totalPages - 4));
+  const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, index) => firstPage + index);
 
   return (
     <div className="space-y-6">
@@ -362,11 +367,11 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
         </TableScroll>
 
         {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-800 text-xs text-slate-400">
           <span>
             {t(`Showing ${rows.length} of ${total} entries`, `当前显示 ${rows.length} / 共 ${total} 条`)}
           </span>
-          <div className="flex items-center gap-2">
+          <nav aria-label={t('Player results pages', '球员结果分页')} className="flex flex-wrap items-center gap-1 sm:gap-2">
             <button
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -374,15 +379,26 @@ export function ExplorerPage({ onSelectPlayer, summary }: ExplorerPageProps) {
             >
               {t('Prev', '上一页')}
             </button>
-            <span className="font-mono">{page}</span>
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-current={pageNumber === page ? 'page' : undefined}
+                aria-label={t(`Page ${pageNumber}`, `第 ${pageNumber} 页`)}
+                onClick={() => setPage(pageNumber)}
+                className={`min-w-8 px-1.5 py-1 rounded border tabular-nums transition-colors cursor-pointer ${pageNumber === page ? 'border-[var(--lab-focus)] text-[var(--lab-focus)] font-bold bg-slate-800' : 'border-transparent text-slate-300 hover:bg-slate-700'}`}
+              >
+                {pageNumber}
+              </button>
+            ))}
             <button
-              disabled={page * 25 >= total}
+              disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
               className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer"
             >
               {t('Next', '下一页')}
             </button>
-          </div>
+          </nav>
         </div>
       </div>
     </div>
